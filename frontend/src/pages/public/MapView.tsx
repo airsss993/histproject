@@ -10,11 +10,11 @@ import { LEAVE_MS, Presence } from './presence.tsx'
 // maplibre-gl 6 не находит свой воркер внутри бандла Vite: URL отдаём явно.
 maplibregl.setWorkerUrl(workerUrl)
 
-export const TYPE_COLOR: Record<EventType, string> = { political: '#8194AE', military: '#C7AE7F', personality: '#B48C9E' }
+export const TYPE_COLOR: Record<EventType, string> = { political: '#9ed3c6', military: '#ffc469', personality: '#f2b4a3' }
 const CELL = 56
 const INK = '#010014'
 const MUTED = '#45668E'
-const GOLD = '#C7AE7F'
+const GOLD = TYPE_COLOR.military
 
 // Метка из "Логотип и метки": капля 64x64 с остриём в (32, 58), глиф типа в окне.
 const DROP = 'M32 58C32 58 13 37 13 25A19 19 0 0 1 51 25C51 37 32 58 32 58Z'
@@ -26,7 +26,7 @@ export const GLYPH: Record<EventType, string[]> = {
 const alpha = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, '0')
 
 // Размер метки в px по приближению k относительно начального вида.
-const pinSize = (k: number) => (k < 1.5 ? 16 : k < 2.5 ? 24 : k < 4 ? 32 : 44)
+const pinSize = (k: number) => (k < 1.5 ? 36 : k < 2.5 ? 40 : k < 4 ? 44 : 48)
 
 export type PinState = 'normal' | 'hover' | 'selected' | 'inactive'
 
@@ -57,6 +57,10 @@ const style = (sea: string): StyleSpecification => ({
   version: 8,
   glyphs: `${OMF}/fonts/{fontstack}/{range}.pbf`,
   sources: {
+    relief: {
+      type: 'raster', tiles: [location.origin + '/atlas/terrain/{z}/{x}/{y}.webp'],
+      tileSize: 1024, maxzoom: 2, attribution: 'Natural Earth',
+    },
     omf: {
       type: 'vector', url: `${OMF}/planet`,
       attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -64,24 +68,27 @@ const style = (sea: string): StyleSpecification => ({
   },
   layers: [
     { id: 'land', type: 'background', paint: { 'background-color': '#0C1023' } },
-    { id: 'water', type: 'fill', source: 'omf', 'source-layer': 'water', paint: { 'fill-color': sea } },
+    { id: 'relief', type: 'raster', source: 'relief', paint: {
+      'raster-opacity': 1, 'raster-brightness-max': 0.72, 'raster-saturation': -0.3, 'raster-contrast': 0.1,
+    } },
+    { id: 'water', type: 'fill', source: 'omf', 'source-layer': 'water', paint: { 'fill-color': sea, 'fill-opacity': 0.38 } },
     { id: 'roads', type: 'line', source: 'omf', 'source-layer': 'transportation', minzoom: 6,
       filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]],
       paint: { 'line-color': '#262B44', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 12, 2] } },
     { id: 'borders', type: 'line', source: 'omf', 'source-layer': 'boundary',
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['==', ['get', 'maritime'], 0], ['==', ['get', 'disputed'], 0]],
-      paint: { 'line-color': '#373D5B', 'line-width': 0.8 } },
+      paint: { 'line-color': '#d6d5bd', 'line-width': 0.8 } },
     { id: 'country-label', type: 'symbol', source: 'omf', 'source-layer': 'place', filter: ['==', ['get', 'class'], 'country'],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-transform': 'uppercase', 'text-letter-spacing': 0.14 },
-      paint: { 'text-color': MUTED, ...HALO } },
+      paint: { 'text-color': '#e5e6da', ...HALO } },
     { id: 'city-label', type: 'symbol', source: 'omf', 'source-layer': 'place', minzoom: 4,
       filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 10, 14] },
-      paint: { 'text-color': '#8194AE', ...HALO } },
+      paint: { 'text-color': '#f4f3e7', ...HALO } },
     { id: 'village-label', type: 'symbol', source: 'omf', 'source-layer': 'place', minzoom: 9,
       filter: ['in', ['get', 'class'], ['literal', ['village', 'hamlet']]],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 11 },
-      paint: { 'text-color': MUTED, ...HALO } },
+      paint: { 'text-color': '#e5e6da', ...HALO } },
   ],
 })
 
@@ -199,8 +206,14 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
   const [hover, setHover] = useState<number | null>(null)
 
   useEffect(() => {
+    const atlas = interactive && !onPickRef.current
+    const mobileAtlas = atlas && wrap.current!.clientWidth <= 640
+    const initialView = mobileAtlas
+      ? { center: [58, 59] as [number, number], zoom: 3.2 }
+      : { bounds: atlas ? [19, 42, 177, 73] as [number, number, number, number] : RUSSIA_BOUNDS,
+          fitBoundsOptions: { padding: atlas ? { top: pad, left: pad, right: pad, bottom: Math.min(140, wrap.current!.clientHeight / 5) } : pad } }
     const map = new maplibregl.Map({
-      container: wrap.current!, style: style(sea), bounds: RUSSIA_BOUNDS, fitBoundsOptions: { padding: pad },
+      container: wrap.current!, style: style(sea), ...initialView,
       interactive, maxZoom: 14, renderWorldCopies: true, dragRotate: false, pitchWithRotate: false,
       attributionControl: { compact: true },
     })
@@ -217,11 +230,11 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
       pendingFly.current = undefined
       loadedRef.current = true
     })
-    map.on('load', () => loadRussia().then(fc => {
+    map.once('style.load', () => loadRussia().then(fc => {
       if (!map.getStyle()) return
       map.addSource('russia', { type: 'geojson', data: fc })
-      map.addLayer({ id: 'russia', type: 'fill', source: 'russia', paint: { 'fill-color': '#1B233D' } }, 'water')
-      map.addLayer({ id: 'regions', type: 'line', source: 'russia', paint: { 'line-color': '#31355C', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.4, 6, 1] } }, 'borders')
+      map.addLayer({ id: 'russia', type: 'fill', source: 'russia', paint: { 'fill-color': '#324832', 'fill-opacity': 0.12 } }, 'water')
+      map.addLayer({ id: 'regions', type: 'line', source: 'russia', paint: { 'line-color': '#c1c4a4', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.4, 6, 1] } }, 'borders')
     }).catch(() => undefined))
     redraw()
     return () => { map.remove(); mapRef.current = undefined; pickRef.current = undefined; loadedRef.current = false }
@@ -373,10 +386,17 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     <div className="pm-map" style={{ background: sea }}>
       <div ref={wrap} className="pm-map-canvas" />
       <svg className="pm-map-overlay">
+        {mapRef.current && view.k < 2 && [
+          { name: 'Урал', lng: 64, lat: 63 }, { name: 'Сибирь', lng: 97, lat: 62 },
+          { name: 'Дальний Восток', lng: 141, lat: 64 },
+        ].map(place => {
+          const point = mapRef.current!.project([place.lng, place.lat])
+          return <text key={place.name} className="atlas-region" x={point.x} y={point.y} textAnchor="middle">{place.name}</text>
+        })}
         {view.clusters.map(c => (
           <g key={`c${c.members[0].e.id}`} transform={`translate(${c.x},${c.y})`} {...button(() => zoomToCluster(c.members))}
             className="pm-hit pm-appear" aria-label={`${c.members.length} событий, приблизить`}>
-            <circle className="pm-cluster" r={16.5} fill={alpha(GOLD, 0.12)} stroke={GOLD} strokeWidth={1.6} />
+            <circle className="pm-cluster" r={16.5} fill="#263b33" stroke={GOLD} strokeWidth={1.6} />
             <text textAnchor="middle" dy={4.5} className="pm-cluster-n">{c.members.length}</text>
           </g>
         ))}
@@ -385,7 +405,14 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
             className="pm-hit pm-appear"
             onMouseEnter={() => setHover(p.e.id)} onMouseLeave={() => setHover(null)}
             onFocus={() => setHover(p.e.id)} onBlur={() => setHover(null)}>
-            <Marker type={p.e.eventType} size={pin} state={p.e.id === selectedId ? 'selected' : p.e.id === hover ? 'hover' : 'normal'} />
+            <g className="atlas-date-pin" data-selected={p.e.id === selectedId}>
+              <path className="atlas-date-frame" d="M-23 -34H23Q28 -34 28 -29V-13Q28 -8 23 -8H4L0 -2L-4 -8H-23Q-28 -8 -28 -13V-29Q-28 -34 -23 -34Z" />
+              <circle cx="-16" cy="-21" r="8" fill={TYPE_COLOR[p.e.eventType]} />
+              <g transform="translate(-32,-33) scale(.5)" stroke="#173528" strokeWidth="2.8" fill="none" strokeLinecap="round">
+                {GLYPH[p.e.eventType].map(d => <path key={d} d={d} />)}
+              </g>
+              <text x="7" y="-17" textAnchor="middle">{yearOf(p.e)}</text>
+            </g>
           </g>
         ) : (
           <g key={p.e.id} transform={`translate(${p.x},${p.y})`} className="pm-appear">
@@ -394,7 +421,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
         ))}
       </svg>
       <Presence>{hovered && (
-        <div className="pm-popup" style={{ left: hovered.x, top: hovered.y - pin * 1.14 - 8 }}>
+        <div className="pm-popup" style={{ left: Math.max(116, Math.min(view.width - 116, hovered.x)), top: hovered.y - 42 }}>
+          {hovered.e.previewImageUrl && <img className="atlas-tooltip-photo" src={hovered.e.previewImageUrl} alt="" onError={e => { e.currentTarget.hidden = true }} key={hovered.e.previewImageUrl} />}
           <div className="pm-popup-title">{hovered.e.title}</div>
           <div className="pm-popup-meta">{yearOf(hovered.e)} · {TYPE_LABEL[hovered.e.eventType]}</div>
         </div>

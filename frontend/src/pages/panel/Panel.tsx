@@ -207,7 +207,7 @@ function useSubmit() {
     else setNote({ text: api.problem(res), bad: true })
   }
   const clear = (k: string) => { setErrors(e => ({ ...e, [k]: '' })); setNote(null) }
-  const noteLine = note && <p className={note.bad ? 'mod-error' : 'mod-note'} role={note.bad ? 'alert' : 'status'}>{note.text}</p>
+  const noteLine = note && <p className={note.bad ? 'pm-error-box' : 'mod-note'} role={note.bad ? 'alert' : 'status'}>{note.text}</p>
   return { busy, errors, setErrors, noteLine, submit, clear }
 }
 
@@ -230,6 +230,7 @@ const Submissions: React.FC<{ mobile: boolean }> = ({ mobile }) => {
   return (
     <div className="mod-split">
       <section className="mod-list">
+        <h1 className="mod-queue-title">Очередь заявок</h1>
         <div className="pm-chips" role="tablist">
           {FILTERS.map(f => (
             <button key={f.label} type="button" role="tab" aria-selected={f.status === status} className={f.status === status ? 'on' : ''}
@@ -273,7 +274,7 @@ function Rows<T extends { items: unknown[] }>({ state, empty, children }: {
   // Индикатор только на первую загрузку: при смене страницы или фильтра старый список просто тускнеет.
   const phase = useSettle(!state.data && !state.error, !!state.data?.items.length)
   if (phase !== 'idle') return <Loading phase={phase} label="Загружаем" done="Загружено" className="mod-dim" />
-  if (state.error) return <p className="mod-error">{state.error} <button type="button" className="pm-btn-text" onClick={state.reload}>Повторить</button></p>
+  if (state.error) return <p className="pm-error-box">{state.error} <button type="button" className="pm-btn-text" onClick={state.reload}>Повторить</button></p>
   if (!state.data) return null
   if (!state.data.items.length) return <p className="mod-dim mod-empty">{empty}</p>
   return <div className={`mod-reveal${state.loading ? ' mod-stale' : ''}`}>{children(state.data)}</div>
@@ -401,8 +402,8 @@ const Detail: React.FC<{ submission: Submission; onChanged: (s: Submission) => v
           <div className="pm-types">
             {TYPES.map(t => <button key={t} type="button" className={t === type ? 'on' : ''} aria-pressed={t === type} onClick={() => setType(t)}>{TYPE_LABEL[t]}</button>)}
           </div>
-          {errors.eventType && <p className="mod-error">{errors.eventType}</p>}
-          {note && <p className="mod-error" role="alert">{note}</p>}
+          {errors.eventType && <p className="pm-error-box">{errors.eventType}</p>}
+          {note && <p className="pm-error-box" role="alert">{note}</p>}
           <div className="mod-actions">
             <button className="pm-btn" disabled={busy}>{busy ? 'Публикуем...' : 'Опубликовать'}</button>
             <button type="button" className="pm-btn-text" onClick={() => setMode('view')}>Отмена</button>
@@ -417,14 +418,14 @@ const Detail: React.FC<{ submission: Submission; onChanged: (s: Submission) => v
             <textarea rows={4} maxLength={MAX_REASON} autoFocus value={reason} onChange={e => { setReason(e.target.value); setErrors({}) }} />
           </Field>
           <p className="mod-dim">{reason.length} / {MAX_REASON}</p>
-          {note && <p className="mod-error" role="alert">{note}</p>}
+          {note && <p className="pm-error-box" role="alert">{note}</p>}
           <div className="mod-actions">
             <button className="pm-btn danger" disabled={busy}>{busy ? 'Отклоняем...' : 'Отклонить'}</button>
             <button type="button" className="pm-btn-text" onClick={() => setMode('view')}>Отмена</button>
           </div>
         </form>
       )}
-      {mode === 'view' && note && <p className="mod-error" role="alert">{note}</p>}
+      {mode === 'view' && note && <p className="pm-error-box" role="alert">{note}</p>}
     </article>
   )
 }
@@ -903,7 +904,7 @@ const Moderators: React.FC<{ me: Me }> = ({ me }) => {
     <section className="mod-narrow">
       <h1 className="mod-title">Модераторы</h1>
       <p className="mod-dim">Назначайте роль зарегистрированному пользователю по его почте. Он входит по обычному коду.</p>
-      {note && <p className="mod-error" role="alert">{note}</p>}
+      {note && <p className="pm-error-box" role="alert">{note}</p>}
       <Rows state={list} empty="Никого нет">
         {(data: { items: Moderator[] }) => (
           <ul className="mod-rows">
@@ -985,7 +986,7 @@ const Mail: React.FC = () => {
       <p className="mod-dim">Сайт отправляет письма: коды входа и решения по заявкам авторам, уведомления о новых заявках модераторам.</p>
       {!mail
         ? phase === 'idle'
-          ? <p className="mod-error">{state.error} <button type="button" className="pm-btn-text" onClick={state.reload}>Повторить</button></p>
+          ? <p className="pm-error-box">{state.error} <button type="button" className="pm-btn-text" onClick={state.reload}>Повторить</button></p>
           : <Loading phase={phase} label="Загружаем настройки почты" done="Загружено" className="mod-dim" />
         : <>
           <div className="mod-card mod-status">
@@ -1079,12 +1080,12 @@ const Bot: React.FC = () => {
       <section className="mod-narrow">
         <h1 className="mod-title">Бот</h1>
         {phase === 'idle'
-          ? <p className="mod-error">{state.error} <button type="button" className="pm-btn-text" onClick={state.reload}>Повторить</button></p>
+          ? <p className="pm-error-box">{state.error} <button type="button" className="pm-btn-text" onClick={state.reload}>Повторить</button></p>
           : <Loading phase={phase} label="Загружаем настройки бота" done="Загружено" className="mod-dim" />}
       </section>
     )
   }
-  const noteLine = note && <p className={note.bad ? 'mod-error' : 'mod-dim'} role={note.bad ? 'alert' : 'status'}>{note.text}</p>
+  const noteLine = note && <p className={note.bad ? 'pm-error-box' : 'mod-dim'} role={note.bad ? 'alert' : 'status'}>{note.text}</p>
   const link = bot.username && <a href={`https://t.me/${bot.username}`} target="_blank" rel="noopener noreferrer">@{bot.username}</a>
 
   return (

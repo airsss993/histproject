@@ -34,7 +34,7 @@ export const NotFound: React.FC<{ path?: string; kind?: 'event' | 'profile' | 'p
         </p>
         <div className="pm-row">
           <button type="button" className="pm-btn" onClick={() => navigate('/map')}>Перейти к карте</button>
-          <button type="button" className="pm-btn-ghost" onClick={() => navigate('/map?propose=1')}>Предложить событие</button>
+          <button type="button" className="pm-btn-ghost pm-pill pm-propose-cta" onClick={() => navigate('/map?propose=1')}>Предложить событие</button>
         </div>
         <div className="pm-mono pm-dim-text">{path ?? loc.pathname + loc.search}</div>
       </main>

@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { GLYPH, MapView, TYPE_COLOR, type MapHandle } from './MapView.tsx'
-import { Presence, useLeaving } from './presence.tsx'
-import { geocode, MAX_ARCHIVE_MB, submitProposal, track, TYPE_LABEL, TYPES, zipHasRootIndex, type EventType, type Place } from './api.ts'
+import { Presence } from './presence.tsx'
+import { geocode, MAX_ARCHIVE_MB, submitProposal, track, TYPE_LABEL, TYPES, zipHasRootIndex, type EventType, type Place, type User } from './api.ts'
 import { Check } from '../../shared/ui/Field.tsx'
 import { useNavigate } from 'react-router-dom'
 import './propose.css'
@@ -100,60 +100,109 @@ function validate(d: Draft): Errors {
 const none = () => false
 const noop = () => undefined
 
-// email - почта аккаунта: форму открывают только вошедшим, статус заявки уходит туда.
-export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: boolean; onClose: () => void }> = ({ open, email, mobile, onClose }) => {
+function restoreDraft(key: string | null) {
+  if (!key) return null
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    if (!saved || !TYPES.includes(saved.type)) return null
+    const draft: Draft = {
+      ...EMPTY, type: saved.type,
+      title: typeof saved.title === 'string' ? saved.title.slice(0, 100) : '',
+      date: typeof saved.date === 'string' ? maskDate(saved.date) : '',
+      description: typeof saved.description === 'string' ? saved.description.slice(0, 450) : '',
+      lat: Number.isFinite(saved.lat) && Math.abs(saved.lat) <= 90 ? saved.lat : null,
+      lng: Number.isFinite(saved.lng) && Math.abs(saved.lng) <= 180 ? saved.lng : null,
+    }
+    const errors = validate(draft)
+    const firstIncomplete = stepOf(FIELDS.find(field => errors[field]) ?? 'archive')
+    const step = Math.min(firstIncomplete, Number.isInteger(saved.step) ? Math.max(0, saved.step) : 1)
+    return { draft, step }
+  } catch {
+    return null
+  }
+}
+
+export const ProposeModal: React.FC<{
+  open: boolean; account: User | null; start: boolean; mobile: boolean; onLogin: () => void; onClose: () => void
+}> = ({ open, account, start, mobile, onLogin, onClose }) => {
   const navigate = useNavigate()
-  const [d, setD] = useState<Draft>(EMPTY)
-  const [ready, setReady] = useState(false) // автор подтвердил, что архив сайта уже есть
+  const key = account ? `hist-proposal:${account.publicId}` : null
+  const [restored] = useState(() => restoreDraft(key))
+  const [d, setD] = useState<Draft>(restored?.draft ?? EMPTY)
+  const [ready, setReady] = useState(!!account && (start || !!restored))
   const [phase, setPhase] = useState<Phase>({ k: 'form' })
   const [shown, setShown] = useState<Set<Field>>(new Set())
   const [server, setServer] = useState<Errors>({})
-  const [step, setStep] = useState(0)
-  const [reached, setReached] = useState(0) // дальний открытый шаг: до него можно прыгать по полоскам
+  const [step, setStep] = useState(restored?.step ?? 0)
+  const [reached, setReached] = useState(restored?.step ?? 0)
   const [drag, setDrag] = useState(false)
   const [copied, setCopied] = useState(false)
   const [query, setQuery] = useState('')
   const [places, setPlaces] = useState<Place[]>([])
+  const [placeStatus, setPlaceStatus] = useState<'idle' | 'loading' | 'empty' | 'error'>('idle')
   const fileRef = useRef<HTMLInputElement>(null)
   const pickerRef = useRef<HTMLInputElement>(null)
   const mapRef = useRef<MapHandle>(null)
   const abortRef = useRef<(() => void) | undefined>(undefined)
-  const closeRef = useRef<() => void>(noop) // close объявлен ниже раннего return, а хук должен быть до него
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const chosenRef = useRef('') // выбранное место: его текст в поле не ищем повторно
   const sending = phase.k === 'sending'
-  const leaving = useLeaving(open)
-  // Отправленную заявку сбрасываем после анимации ухода, иначе окно гаснет уже с пустой формой.
-  const resetOnHide = useRef(false)
   // Воронка формы для панели: 0 - открыта, 1..4 - шаги мастера до сайта, 5 - архив прошёл проверку,
   // 6 - контакты, 7 - нажали "Отправить", 8 - заявка принята. 5 и 7 - события, а не шаги, их шлют pickFile и send.
   const funnelStep = !open ? -1 : phase.k === 'done' ? 8 : !ready ? 0 : step < stepOf('telegram') ? step + 1 : 6
   useEffect(() => { if (funnelStep >= 0) track('form_step', funnelStep) }, [funnelStep])
-  useEffect(() => {
-    if (open || leaving || !resetOnHide.current) return
-    resetOnHide.current = false
-    setD(EMPTY); setPhase({ k: 'form' }); setShown(new Set()); setServer({}); setStep(0); setReached(0); setQuery('')
-  }, [open, leaving])
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!open || !dialog) return
+    const trigger = document.activeElement
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+    }
+  }, [open])
+
+  useLayoutEffect(() => {
+    if (open) titleRef.current?.focus({ preventScroll: true })
+  }, [open, ready, step, phase.k])
 
   useEffect(() => {
-    if (!open) return
-    // Через close, а не onClose: по Escape окно должно сбрасываться так же, как по кнопке.
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !sending) closeRef.current() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, sending])
+    if (!key) return
+    try {
+      if (!d.type || phase.k === 'done') sessionStorage.removeItem(key)
+      else {
+        const { type, title, date, description, lat, lng } = d
+        sessionStorage.setItem(key, JSON.stringify({ type, title, date, description, lat, lng, step }))
+      }
+    } catch { /* Хранилище может быть недоступно. */ }
+  }, [key, d, step, phase.k])
 
   // Поиск места через наш сервер (он ходит в Nominatim): запрос не чаще раза в 500 мс.
   useEffect(() => {
     const q = query.trim()
-    if (q.length < 3 || q === chosenRef.current) { setPlaces([]); return }
+    setPlaces([])
+    if (!open || step !== stepOf('place') || q.length < 3 || q === chosenRef.current) {
+      setPlaceStatus('idle')
+      return
+    }
+    setPlaceStatus('loading')
     const ctrl = new AbortController()
     const t = setTimeout(() => {
-      geocode(q, ctrl.signal).then(setPlaces).catch(() => undefined)
+      geocode(q, ctrl.signal).then(
+        results => {
+          if (ctrl.signal.aborted) return
+          setPlaces(results)
+          setPlaceStatus(results.length ? 'idle' : 'empty')
+        },
+        () => { if (!ctrl.signal.aborted) setPlaceStatus('error') },
+      )
     }, 500)
     return () => { clearTimeout(t); ctrl.abort() }
-  }, [query])
+  }, [open, query, step])
 
-  if (!open && !leaving) return null
+  if (!open) return null
 
   const local = validate(d)
   const errors: Errors = { ...local, ...server }
@@ -170,14 +219,11 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
   }
 
   const reset = () => { setReady(false); setD(EMPTY); setPhase({ k: 'form' }); setShown(new Set()); setServer({}); setStep(0); setReached(0); setQuery('') }
-  // Защёлку выставляем при каждом закрытии: иначе, если окно успели открыть заново до конца
-  // анимации ухода, она осталась бы взведённой и стёрла следующий черновик.
   const close = () => {
-    resetOnHide.current = phase.k === 'done'
-    if (phase.k !== 'done') setPhase({ k: 'form' })
+    if (phase.k === 'done') reset()
+    else setPhase({ k: 'form' })
     onClose()
   }
-  closeRef.current = close
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return
@@ -261,7 +307,7 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
   let foot: React.ReactNode
   if (phase.k === 'done') {
     head = { title: 'Заявка отправлена', icon: RESULT_ICON.ok, tone: 'ok',
-      sub: `Модератор проверит событие, место и архив. Статус придёт на ${email}: опубликовано со ссылкой или отклонено с причиной.` }
+      sub: `Модератор проверит событие, место и архив. Статус придёт на ${account?.email}.` }
     body = (
       <div className="pm-row-tight pp-number">
         <span className="pm-dim-text">Номер заявки</span>
@@ -293,7 +339,7 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
             primary: ['Повторить отправку', send] }
     const [pLabel, pRun] = f.primary as [string, () => void]
     head = { title: f.title, sub: f.text, icon: RESULT_ICON[f.tone], tone: f.tone }
-    body = <span className="pp-tag" role="alert">Код ответа: {phase.status === 0 ? 'нет сети' : phase.status}</span>
+    body = null
     foot = (
       <>
         <button type="button" className="pp-nav" onClick={() => setPhase({ k: 'form' })}><Chip d={ARROW} back />Назад к заявке</button>
@@ -301,13 +347,12 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
       </>
     )
   } else if (!ready && phase.k === 'form') {
-    // Без готового сайта заявку не собрать: сначала спрашиваем, при "нет" ведём на инструкцию.
-    head = { title: 'Сайт события готов?', sub: 'К заявке прикладывается ZIP-архив сайта о событии. Если сайта ещё нет, инструкция поможет его сделать.', icon: STEPS[stepOf('archive')].icon }
+    head = { title: 'Предложить событие', sub: `Для заявки нужен ZIP-архив сайта до ${MAX_ARCHIVE_MB} МБ с файлом index.html в корне. Ещё понадобятся дата, место и Telegram для связи с модератором.`, icon: STEPS[stepOf('archive')].icon }
     body = (
       <div className="pp-choices">
         {[
-          { title: 'Да, сайт готов', sub: 'Заполнить заявку и приложить архив', run: () => setReady(true) },
-          { title: 'Нет, сайта пока нет', sub: 'Инструкция: как сделать сайт за 8 шагов', run: () => navigate('/guide') },
+          { title: account ? 'Заполнить заявку' : 'Войти и заполнить заявку', sub: 'Указать данные события и приложить архив', run: account ? () => setReady(true) : onLogin },
+          { title: 'Как подготовить сайт', sub: 'Открыть инструкцию', run: () => navigate('/guide') },
         ].map(c => (
           <button key={c.title} type="button" className="pp-choice" style={{ '--c': 'var(--gold)' } as React.CSSProperties} onClick={c.run}>
             <span className="pm-grow">
@@ -344,14 +389,14 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
                 </button>
               ))}
             </div>
-            {visible('type') && <span className="pp-error">{visible('type')}</span>}
+            {visible('type') && <span className="pm-field-error" role="status">{visible('type')}</span>}
           </>
         )}
 
         {field === 'title' && (
           <div className="pp-stack">
             <Text label="Название" error={visible('title')} count={`${d.title.length} / 100`}>
-              <input value={d.title} maxLength={100} placeholder="Например, Куликовская битва" autoFocus={!mobile}
+              <input value={d.title} maxLength={100} placeholder="Например, Куликовская битва"
                 onChange={e => set('title', e.target.value, 'title')} onBlur={() => d.title && show('title')} />
             </Text>
             <Text label="Дата события" error={visible('date')} hint="ДД.ММ.ГГГГ, от 862 года">
@@ -378,14 +423,19 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
                   onChange={e => setQuery(e.target.value)} />
               </div>
               <Presence>{places.length > 0 && (
-                <ul className="pp-places" role="listbox">
+                <ul className="pp-places" aria-label="Найденные места">
                   {places.map(p => (
                     <li key={`${p.lat},${p.lon},${p.display_name}`}>
-                      <button type="button" role="option" aria-selected={false} onClick={() => choosePlace(p)}>{p.display_name}</button>
+                      <button type="button" onClick={() => choosePlace(p)}>{p.display_name}</button>
                     </li>
                   ))}
                 </ul>
               )}</Presence>
+              {placeStatus !== 'idle' && <div className="pp-place-status" role="status">
+                {placeStatus === 'loading' ? 'Ищем место...'
+                  : placeStatus === 'empty' ? 'Место не найдено. Уточните название или укажите точку на карте.'
+                  : 'Поиск места недоступен. Можно указать точку на карте.'}
+              </div>}
             </div>
             <div className={`pp-map${visible('place') ? ' bad' : ''}`}>
               <MapView ref={mapRef} events={[]} isActive={none} selectedId={null} onSelect={noop} pad={12} labels
@@ -393,7 +443,7 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
             </div>
             {d.lat !== null && d.lng !== null
               ? <div className="pp-coord"><b>{coord(d.lat, 'с.ш.', 'ю.ш.')}</b> / <b>{coord(d.lng, 'в.д.', 'з.д.')}</b></div>
-              : visible('place') && <span className="pp-error">{visible('place')}</span>}
+              : visible('place') && <span className="pm-field-error" role="status">{visible('place')}</span>}
           </>
         )}
 
@@ -421,7 +471,7 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
         {field === 'telegram' && (
           <div className="pp-stack">
             <Text label="Telegram" error={visible('telegram')} hint="Для вопросов модератора">
-              <input value={d.telegram} maxLength={33} placeholder="ivan_petrov" autoCapitalize="none" spellCheck={false} autoFocus={!mobile}
+              <input value={d.telegram} maxLength={33} placeholder="ivan_petrov" autoCapitalize="none" spellCheck={false}
                 onChange={e => set('telegram', e.target.value.replace(/^@/, ''), 'telegram')} onBlur={() => d.telegram && show('telegram')} />
             </Text>
             <Check checked={d.consent} error={visible('consent')} disabled={sending} onChange={v => set('consent', v, 'consent')}>
@@ -460,7 +510,8 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
 
   const form = phase.k === 'form' || sending
   return (
-    <div className={`pm-root pp-page${mobile ? ' mobile' : ''}${open ? '' : ' out'}`} role="dialog" aria-modal="true" aria-labelledby="pp-title">
+    <dialog ref={dialogRef} className={`pm-root pp-page${mobile ? ' mobile' : ''}`} aria-labelledby="pp-title"
+      onCancel={e => { e.preventDefault(); if (!sending) close() }}>
       <form className={`pp-card${form && STEPS[step].fields[0] === 'place' ? ' wide' : ''}`} noValidate
         onSubmit={e => { e.preventDefault(); if (phase.k === 'form') next() }}>
         <input ref={fileRef} type="file" accept=".zip,application/zip" hidden onChange={e => pickFile(e.target.files?.[0])} />
@@ -476,13 +527,16 @@ export const ProposeModal: React.FC<{ open: boolean; email: string; mobile: bool
             <span className="pp-hero-back" />
             <span className="pp-hero-glass"><Glyph d={head.icon} /></span>
           </div>
-          <h1 id="pp-title" className="pp-title">{head.title}</h1>
+          {ready && phase.k === 'form' && <p className="pp-step-label">Шаг {step + 1} из {STEPS.length}</p>}
+          <h1 ref={titleRef} tabIndex={-1} id="pp-title" className="pp-title">{head.title}</h1>
+          {restored && step === 0 && ready && <p className="pp-sub">Черновик восстановлен.</p>}
+          {restored && step === stepOf('archive') && !d.file && <p className="pp-sub">Прикрепите архив заново после восстановления черновика.</p>}
           {head.sub && <p className="pp-sub">{head.sub}</p>}
         </div>
         <div className="pp-body">{body}</div>
         {ready && <div className="pp-foot">{foot}</div>}
       </form>
-    </div>
+    </dialog>
   )
 }
 
@@ -510,7 +564,7 @@ const FileCard: React.FC<{
       </div>
       {progress !== undefined && (
         <div className={`pp-track${progress === 'busy' ? ' busy' : ''}`}>
-          <i style={progress === 'busy' ? undefined : { width: `${progress * 100}%` }} />
+          <i style={progress === 'busy' ? undefined : { transform: `scaleX(${Math.max(0, Math.min(1, progress))})` }} />
         </div>
       )}
     </div>
@@ -533,7 +587,7 @@ const Text: React.FC<{
   <Tag className={`pp-field${error ? ' bad' : ''}`}>
     {label && <span className={`pp-label${labelBad ? ' bad' : ''}`}>{label}</span>}
     {group ? children : <div className={`pm-field pm-glow${error ? ' bad' : ''}`}>{children}</div>}
-    {error ? <span className="pp-error">{error}</span> : hint ? <span className="pm-dim-text">{hint}</span> : null}
+    {error ? <span className="pm-field-error" role="status">{error}</span> : hint ? <span className="pm-dim-text">{hint}</span> : null}
     {count && !error && <span className="pp-count">{count}</span>}
   </Tag>
   )

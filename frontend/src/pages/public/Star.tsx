@@ -18,7 +18,7 @@ export const StarButton: React.FC<{
     setBusy(true)
     const res = await setStar(id, !starred)
     setBusy(false)
-    if (res === 'guest') navigate('/login', { state: { back: location.pathname + location.search } })
+    if (res === 'guest') navigate('/login', { state: { back: location.pathname + location.search, mapSearch: location.state?.mapSearch } })
     else if (res) onChange(res)
   }
   return (

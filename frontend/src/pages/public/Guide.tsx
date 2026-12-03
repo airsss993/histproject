@@ -205,7 +205,7 @@ export const Guide: React.FC = () => {
         <div className="pm-about-header-end">
           {mobile
             ? <Link to="/map" className="pm-btn-ghost pm-pill pm-nowrap">К карте</Link>
-            : <button type="button" className="pm-btn-light pm-pill pm-nowrap" onClick={propose}>Предложить событие</button>}
+            : <button type="button" className="pm-btn-ghost pm-pill pm-propose-cta pm-nowrap" onClick={propose}>Предложить событие</button>}
         </div>
       </div>
 
@@ -295,7 +295,7 @@ export const Guide: React.FC = () => {
         <section className="pm-guide-cta">
           <h2>Сайт готов?</h2>
           <p>Приложите ZIP-архив к заявке, поставьте точку на карте и отправьте заявку на проверку.</p>
-          <button type="button" className="pm-btn-light pm-pill" onClick={propose}>Предложить событие</button>
+          <button type="button" className="pm-btn-ghost pm-pill pm-propose-cta" onClick={propose}>Предложить событие</button>
         </section>
       </main>
     </div>

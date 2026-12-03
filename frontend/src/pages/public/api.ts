@@ -146,7 +146,7 @@ export interface Place { display_name: string; lat: string; lon: string }
 // Поиск места идёт через наш сервер: IP посетителя к Nominatim не попадает.
 export async function geocode(q: string, signal: AbortSignal): Promise<Place[]> {
   const res = await fetch(`${API}/geocode?q=${encodeURIComponent(q)}`, { signal })
-  if (!res.ok) return []
+  if (!res.ok) throw new Error(`geocode: HTTP ${res.status}`)
   return (await res.json()).places
 }
 

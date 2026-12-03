@@ -1,22 +1,22 @@
 /* Заявка: мастер-карточка поверх карты. Композиция по референсу onboarding-карточки, цвета из публичных экранов. */
 .pm-root.pp-page {
   z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0;
   background: rgba(1, 0, 17, 0.5);
   backdrop-filter: blur(2px);
   animation: pm-fade 180ms ease-out; --ok: #7FA98A; --warn: #C1A97B; --field: #0C1023;
 }
-/* Та же специфичность, что у общего .pm-root.out, а файл грузится раньше public.css: уход задаём явно. */
-.pm-root.pp-page.out { animation: pm-fade-out 160ms ease-in forwards; pointer-events: none; }
-.pp-page.out .pp-card { animation: pm-out 160ms ease-in forwards; }
+.pm-root.pp-page:not([open]) { display: none; }
+.pp-page::backdrop { background: transparent; }
 
 .pp-card {
   position: relative; isolation: isolate; width: min(540px, 100%); max-height: 100%; display: flex; flex-direction: column;
-  border-radius: 28px; border: 1px solid rgba(129, 148, 174, 0.16); overflow: hidden;
+  border-radius: 28px; border: 1px solid; border-color: var(--rim); overflow: hidden;
   /* Стекло: карта просвечивает размытой, верхняя кромка светлее. */
-  background: linear-gradient(180deg, rgba(129, 148, 174, 0.1), rgba(129, 148, 174, 0.02) 45%), rgba(12, 16, 35, 0.62);
-  backdrop-filter: blur(28px) saturate(150%);
-  box-shadow: 0 30px 90px rgba(0, 0, 20, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  animation: pm-in 220ms ease-out; /* без transition ширины: карта на шаге места должна создаваться уже в итоговом размере */
+  background: var(--glass-dense);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), 0 30px 90px rgba(3, 8, 22, 0.65);
+  animation: pm-in 340ms var(--ease-out); /* без transition ширины: карта на шаге места должна создаваться уже в итоговом размере */
 }
 .pp-card.wide { width: min(760px, 100%); }
 /* Зерно вместо декора: фон карточки не плоский, но и без узора. */
@@ -36,7 +36,9 @@
 .pm-root .pp-close { position: absolute; top: 18px; right: 18px; z-index: 2; border-color: transparent; }
 
 .pp-head { flex: none; padding: 32px 40px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.pp-steps { display: flex; gap: 6px; margin-bottom: 36px; }
+.pp-steps { display: flex; gap: 6px; margin-bottom: 16px; }
+.pp-step-label { font: 500 13px/20px var(--ui); color: var(--muted); margin-bottom: 6px; }
+.pm-root .pp-title:focus { outline: none; }
 .pm-root .pp-steps button { padding: 6px 0; }
 .pm-root .pp-steps button:disabled { cursor: default; }
 .pp-steps i { display: block; width: 32px; height: 4px; border-radius: 999px; background: var(--line); transition: background 240ms ease-out, box-shadow 240ms ease-out; }
@@ -125,6 +127,7 @@
 
 /* Место */
 .pp-search { position: relative; margin-bottom: 12px; }
+.pp-place-status { margin-top: 8px; font: 400 14px/20px var(--ui); color: var(--muted); }
 .pp-places {
   animation: pm-in 140ms ease-out;
   position: absolute; z-index: 3; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none;
@@ -143,7 +146,6 @@
 .pp-label.bad { color: var(--danger); }
 .pm-root .pm-field .pp-area { height: 92px; min-height: 92px; max-height: 320px; }
 .pm-root .pm-field .pp-picker { position: absolute; right: 0; bottom: 0; flex: none; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; }
-.pp-error { font: 400 13px/20px var(--ui); color: var(--danger); }
 .pp-count { align-self: flex-end; font: 400 13px/20px var(--mono); color: var(--dim); margin-top: -8px; }
 
 /* Архив */
@@ -188,12 +190,13 @@
 @keyframes pp-spin { to { transform: rotate(360deg); } }
 .pp-track { position: relative; height: 4px; margin-top: 12px; border-radius: 999px; background: rgba(129, 148, 174, 0.14); }
 .pp-track i {
-  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width 160ms linear;
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 999px;
+  transform-origin: left center; transition: transform 160ms linear;
   background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #fff), #fff);
   box-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent);
 }
 .pp-track.busy i { width: 35%; animation: pp-busy 1.1s ease-in-out infinite alternate; }
-@keyframes pp-busy { from { left: 0; } to { left: 65%; } }
+@keyframes pp-busy { to { transform: translateX(186%); } }
 
 .pm-root .pp-x {
   width: 32px; height: 32px; flex: none; border-radius: 999px; border: 1px solid var(--line);
@@ -206,14 +209,13 @@
 .pp-code { padding: 5px 12px; border-radius: 4px; background: var(--field); border: 1px solid var(--line); font: 400 15px var(--mono); }
 .pm-root .pp-copy { padding: 5px 12px; border-radius: 4px; border: 1px solid var(--gold-line); color: var(--gold-soft); font: 500 13px var(--ui); }
 .pm-root .pp-copy:hover { border-color: var(--gold); }
-.pp-tag { display: block; text-align: center; font: 400 13px var(--mono); color: var(--dim); }
 
 /* Мобильный: карточка на весь экран. */
 .pm-root.pp-page.mobile { padding: 0; }
 .pp-page.mobile .pp-card { width: 100%; height: 100%; border-radius: 0; border: 0; }
 .pp-page.mobile .pp-card::after { display: none; }
 .pp-page.mobile .pp-head { padding: 20px 16px 16px; }
-.pp-page.mobile .pp-steps { margin-bottom: 24px; }
+.pp-page.mobile .pp-steps { margin-bottom: 12px; }
 .pp-page.mobile .pp-steps i { width: 24px; }
 .pp-page.mobile .pp-hero { zoom: 0.8; margin-bottom: 16px; }
 .pp-page.mobile .pp-title { font-size: 24px; line-height: 30px; }
@@ -225,8 +227,11 @@
 .pp-page.mobile .pp-choice-sub { font-size: 13px; line-height: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pp-card, .pp-hero, .pp-fields, .pp-upload { animation: none; transition: none; }
+  .pp-card, .pp-hero, .pp-fields, .pp-upload, .pp-track i, .pp-track.busy i { animation: none; transition: none; }
 }
 .pp-page.mobile .pp-upload { padding: 18px 16px; }
 .pp-page.mobile .pp-upload-file { gap: 18px; }
 .pp-page.mobile .pp-file-name { font-size: 17px; line-height: 24px; }
+
+.pm-root.pp-page { background: rgb(12 27 19 / 38%); --field: #1d3127; }
+.pp-card { background: var(--glass-bg); }

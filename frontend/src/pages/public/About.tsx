@@ -60,9 +60,9 @@ const Tag: React.FC<{ children: string }> = ({ children }) => (
 )
 
 // Превью события, пока его нет - штриховка.
-const Preview: React.FC<{ e?: HistEvent; className: string }> = ({ e, className }) => (
+const Preview: React.FC<{ e?: HistEvent; className: string; onError: (id: number) => void }> = ({ e, className, onError }) => (
   e?.previewImageUrl
-    ? <img className={className} src={e.previewImageUrl} alt="" loading="lazy" />
+    ? <img className={className} src={e.previewImageUrl} alt="" loading="lazy" onError={() => onError(e.id)} />
     : <span className={`${className} pm-hatch`} />
 )
 
@@ -72,37 +72,20 @@ const Star: React.FC = () => (
   </svg>
 )
 
-// Смена animation-duration в CSS пересчитывает угол и кольцо прыгает; playbackRate сохраняет позицию.
-// Скорость плавно меняется за 400ms ease-in-out, синхронно с transition логотипа в about.css.
-let spinRaf = 0
-const spinRate = (el: HTMLElement, to: number) => {
-  const anim = el.querySelector('svg')?.getAnimations()[0]
-  if (!anim) return
-  cancelAnimationFrame(spinRaf)
-  const from = anim.playbackRate
-  const t0 = performance.now()
-  const step = (t: number) => {
-    const k = Math.min((t - t0) / 400, 1)
-    anim.playbackRate = from + (to - from) * (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2)
-    if (k < 1) spinRaf = requestAnimationFrame(step)
-  }
-  spinRaf = requestAnimationFrame(step)
-}
-
-const BADGE_TEXT = 'Предложить событие · Предложить событие · '
-
 export const About: React.FC = () => {
   const navigate = useNavigate()
   const mobile = useIsMobile()
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [events, setEvents] = useState<HistEvent[]>([])
+  const [brokenPreviews, setBrokenPreviews] = useState<number[]>([])
   useEffect(() => {
     const ac = new AbortController()
     fetchAllEvents(ac.signal).then(setEvents).catch(() => {}) // без событий страница остаётся со штриховкой
     return () => ac.abort()
   }, [])
-  const previews = events.filter(e => e.previewImageUrl).sort((a, b) => b.id - a.id)
+  const previews = events.filter(e => e.previewImageUrl && !brokenPreviews.includes(e.id)).sort((a, b) => b.id - a.id)
   const latest = previews[0]
+  const skipPreview = (id: number) => setBrokenPreviews(ids => ids.includes(id) ? ids : [...ids, id])
   const propose = () => navigate('/map?propose=1')
 
   return (
@@ -112,69 +95,55 @@ export const About: React.FC = () => {
         <div className="pm-about-header-end">
           {mobile
             ? <Link to="/map" className="pm-btn-ghost pm-pill pm-nowrap">К карте</Link>
-            : <button type="button" className="pm-btn-light pm-pill pm-nowrap" onClick={propose}>Предложить событие</button>}
+            : <button type="button" className="pm-btn-ghost pm-pill pm-propose-cta pm-nowrap" onClick={propose}>Предложить событие</button>}
         </div>
       </div>
 
       <main className="pm-about-main">
         <section className="pm-about-hero">
-          <h1>О проекте</h1>
-          <div className="pm-about-hero-grid">
-            <div className="pm-about-hero-lead">
-              <div className="pm-about-range">IX-XXI</div>
-              <div className="pm-label">века на карте</div>
-              <p>Интерактивная карта истории России: военные и политические события, у каждого есть место, дата и своя страница.</p>
-            </div>
-
-            <div className="pm-about-hero-map">
-              <MapView events={events} isActive={always} selectedId={null} onSelect={id => navigate(`/map?event=${id}`)}
-                pad={24} labels={false} interactive={false} />
-              <div className="pm-about-hero-map-bar">
-                <span className="pm-about-chip pm-glass">{events.length} {plural(events.length)} на карте</span>
-                <Link to="/map" className="pm-btn pm-pill pm-nowrap">Открыть карту</Link>
-              </div>
-            </div>
-
-            <div className="pm-about-hero-idea">
-              {latest
-                ? (
-                  <Link to={`/map?event=${latest.id}`} className="pm-about-shot">
-                    <Preview e={latest} className="pm-about-shot-img" />
-                    <span className="pm-about-chip pm-glass"><b>{yearOf(latest)}</b> {latest.title}</span>
-                  </Link>
-                )
-                : <div className="pm-about-shot"><Preview className="pm-about-shot-img" /></div>}
-              <h2>Наша идея</h2>
-              <p>Показать историю страны через места, где она происходила. События присылают читатели, модератор проверяет каждое перед публикацией.</p>
-            </div>
+          <div className="pm-about-hero-lead">
+            <h1>История России на карте</h1>
+            <p>От IX до XXI века. Найдите исторические события и узнайте, где и когда они произошли.</p>
+            <Link to="/map" className="pm-btn pm-pill pm-about-open">
+              Открыть карту <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+            </Link>
+          </div>
+          <div className="pm-about-hero-map">
+            <MapView events={events} isActive={always} selectedId={null} onSelect={id => navigate(`/map?event=${id}`)}
+              pad={24} labels={false} sea="#101831" interactive={false} />
+            {events.length > 0 && <span className="pm-about-chip pm-glass">{events.length} {plural(events.length)} на карте</span>}
           </div>
         </section>
 
-        <section className="pm-about-team">
-          <div className="pm-about-team-panel">
-            {TEAM.map((p, i) => (
-              <div key={p.name} className={`pm-about-portrait pm-about-portrait-${i}`}>
-                {p.photo
-                  ? <img src={p.photo} alt={p.name} />
-                  : <span className="pm-about-portrait-initial" aria-hidden="true">{p.initial}</span>}
-              </div>
-            ))}
-            <div className="pm-about-team-center">
-              <Tag>Команда</Tag>
-              <h2>Люди<br />за картой</h2>
-              <div className="pm-about-strip" aria-hidden="true">
-                {[0, 1, 2].map(i => <Preview key={i} e={previews[i]} className="pm-about-strip-img" />)}
-              </div>
-              <p>Карту делают два человека. Менеджер ведёт проект и общается с сообществом, разработчик строит платформу.</p>
-            </div>
+        <section className={`pm-about-story${latest ? ' has-preview' : ''}`}>
+          <div className="pm-about-story-copy">
+            <h2>У каждого события своё место</h2>
+            <p>События на карту предлагают читатели. Модератор проверяет каждое перед публикацией.</p>
+            <Link to="/guide" className="pm-about-story-link">Как добавить событие</Link>
           </div>
-          <div className="pm-about-team-names">
-            {TEAM.map((p, i) => (
-              <div key={p.name} className={`pm-about-name pm-about-name-${i}`}>
-                <h3>{p.name}</h3>
-                <div className="pm-about-role">{p.role}</div>
-              </div>
-            ))}
+          {latest && (
+            <Link to={`/map?event=${latest.id}`} className="pm-about-shot">
+              <Preview key={latest.id} e={latest} className="pm-about-shot-img" onError={skipPreview} />
+              <span className="pm-about-shot-caption"><b>{yearOf(latest)}</b>{latest.title}</span>
+            </Link>
+          )}
+        </section>
+
+        {previews.length > 1 && <section className="atlas-collection">
+          <h2>На карте событий</h2>
+          <div>{previews.slice(0, 3).map(e => <Link key={e.id} to={`/map?event=${e.id}`}>
+            <Preview e={e} className="atlas-collection-image" onError={skipPreview} />
+            <span><b>{yearOf(e)}</b>{e.title}</span>
+          </Link>)}</div>
+        </section>}
+
+        <section className="pm-about-team">
+          <h2>Команда проекта</h2>
+          <div className="atlas-team-list">
+            {TEAM.map(p => <article key={p.name}>
+              {p.photo ? <img src={p.photo} alt="" /> : <span aria-hidden="true">{p.initial}</span>}
+              <div><h3>{p.name}</h3><p>{p.role}</p></div>
+            </article>)}
           </div>
         </section>
 
@@ -219,14 +188,7 @@ export const About: React.FC = () => {
             <Link to="/map" className="pm-about-sticker fill" style={{ '--r': '-4deg', left: '30%', top: '66%' } as React.CSSProperties}>Карта</Link>
           </nav>
           <div className="pm-about-foot-side">
-            <button type="button" className="pm-about-badge" onClick={propose} aria-label="Предложить событие"
-              onMouseEnter={e => spinRate(e.currentTarget, 22 / 8)} onMouseLeave={e => spinRate(e.currentTarget, 1)}>
-              <svg viewBox="0 0 148 148" aria-hidden="true">
-                <defs><path id="pm-badge-path" d="M74 74m-56 0a56 56 0 1 1 112 0a56 56 0 1 1 -112 0" /></defs>
-                <text><textPath href="#pm-badge-path" textLength={351} lengthAdjust="spacing">{BADGE_TEXT}</textPath></text>
-              </svg>
-              <img src="/logo.svg" alt="" />
-            </button>
+            <button type="button" className="pm-btn-ghost pm-pill pm-propose-cta" onClick={propose}>Предложить событие</button>
             <span>© 2026<br />Россия - страна Героев</span>
             <nav className="pm-about-legal" aria-label="Документы">
               <Link to="/privacy">Политика обработки данных</Link>

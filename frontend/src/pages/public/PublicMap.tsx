@@ -1,17 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Avatar } from '../../shared/ui/Avatar.tsx'
-import { LoadMark, Splash, SPLASH_DONE_MS, SPLASH_MS, useSettle } from '../../shared/ui/Loader.tsx'
+import { LoadMark } from '../../shared/ui/Loader.tsx'
 import { eventPath, profilePath, fetchAllEvents, fetchEvent, fetchMe, logoutUser, type User, formatDate, track, TYPE_LABEL, TYPE_PLURAL, TYPES, yearOf, type EventType, type HistEvent, type StarState } from './api.ts'
 import { StarButton, Views } from './Star.tsx'
 import { GLYPH, MapView, TYPE_COLOR, type MapHandle } from './MapView.tsx'
-import { NotFound } from './NotFound.tsx'
 import { ProposeModal } from './Propose.tsx'
 import { Presence } from './presence.tsx'
 import './public.css'
 
 export const MIN_YEAR = 862
-export const MAX_YEAR = 2026
+export const MAX_YEAR = new Date().getFullYear()
 export const ROMAN = ['IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI']
 
 const yearLabel = (y: number) => (y >= MAX_YEAR ? 'н.в.' : String(y))
@@ -31,6 +30,14 @@ const matches = (f: Filter, e: HistEvent) => {
 const isDefault = (f: Filter) => f.types.length === 0 && f.from === MIN_YEAR && f.to === MAX_YEAR
 const filterBadge = (f: Filter) => f.types.length + (f.from !== MIN_YEAR || f.to !== MAX_YEAR ? 1 : 0)
 
+const hasPeriod = (f: Filter) => f.from !== MIN_YEAR || f.to !== MAX_YEAR
+const centuryRange = (i: number) => ({
+  from: Math.max(MIN_YEAR, (i + 8) * 100 + 1),
+  to: Math.min(MAX_YEAR, (i + 9) * 100),
+})
+const normalizeSearch = (value: string) => value.toLowerCase().replace(/ё/g, 'е').trim()
+const SEARCH_PREVIEW = 8
+
 type Layer = 'none' | 'search' | 'filters' | 'feed'
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; events: HistEvent[] }
 
@@ -47,7 +54,7 @@ export function useIsMobile() {
 }
 
 export const Logo: React.FC<{ short?: boolean; onClick?: () => void }> = ({ short, onClick }) => (
-  <button type="button" className="pm-logo" onClick={onClick}>
+  <button type="button" className="pm-logo" onClick={onClick} aria-label="Россия - страна Героев, на карту">
     <img className="pm-logo-mark" src="/logo.svg" alt="" />
     <span className="pm-logo-text">{short ? 'Страна Героев' : 'Россия - страна Героев'}</span>
   </button>
@@ -65,8 +72,8 @@ const NavIcon: React.FC<{ d: string }> = ({ d }) => (
 
 // Меню шапки карты и профиля. На карту ведёт логотип, отдельного пункта нет.
 export const HeaderNav: React.FC<{
-  me: User | null; mobile: boolean; onLogout: () => void; onPropose: () => void; proposeOpen?: boolean
-}> = ({ me, mobile, onLogout, onPropose, proposeOpen }) => {
+  me: User | null; mobile: boolean; onLogout: () => void; onPropose: () => void
+}> = ({ me, mobile, onLogout, onPropose }) => {
   const [open, setOpen] = useState(false)
   const [adminRole, setAdminRole] = useState<'admin' | 'super_admin' | null>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -87,6 +94,7 @@ export const HeaderNav: React.FC<{
   }, [open])
   return <nav className="pm-nav">
     <Link to="/about" className="pm-nav-item">О проекте</Link>
+    {!mobile && <button type="button" className="pm-btn-ghost pm-pill pm-propose-cta" onClick={onPropose}>Предложить событие</button>}
     {me
       ? <div className="pm-account" ref={menu}>
           <button type="button" className="pm-user" aria-label="Меню аккаунта" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(v => !v)}>
@@ -102,12 +110,10 @@ export const HeaderNav: React.FC<{
           </div>}</Presence>
         </div>
       : <Link to="/login" className="pm-btn-ghost pm-pill pm-login"><NavIcon d={LOGIN} />Войти</Link>}
-    {!mobile && <button type="button" className={`pm-btn-light pm-pill${proposeOpen ? ' on' : ''}`} onClick={onPropose}>Предложить событие</button>}
+
   </nav>
 }
 
-/** Заставка на весь экран - только на первую загрузку карты во вкладке, дальше обычная плашка. */
-let splashSeen = false
 /** События с прошлого показа карты: при возврате на неё рисуем сразу, свежий список догружаем в фоне. */
 let eventsCache: HistEvent[] | undefined
 
@@ -116,6 +122,9 @@ export const PublicMap: React.FC = () => {
   const navigate = useNavigate()
   const mobile = useIsMobile()
   const mapRef = useRef<MapHandle>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const filterButton = useRef<HTMLButtonElement>(null)
+  const listButton = useRef<HTMLButtonElement>(null)
 
   const q = params.get('q') ?? ''
   const applied: Filter = useMemo(() => ({
@@ -124,7 +133,7 @@ export const PublicMap: React.FC = () => {
     to: clampYear(Number(params.get('to') ?? MAX_YEAR), MAX_YEAR),
   }), [params])
   const eventParam = params.get('event')
-  const selectedId = eventParam && /^\d+$/.test(eventParam) ? Number(eventParam) : null
+  const selectedId = eventParam && /^\d+$/.test(eventParam) && Number.isSafeInteger(Number(eventParam)) ? Number(eventParam) : null
 
   const patch = useCallback((next: Record<string, string | null>) => {
     setParams(prev => {
@@ -133,20 +142,12 @@ export const PublicMap: React.FC = () => {
       return p
     }, { replace: true })
   }, [setParams])
-  const applyFilter = (f: Filter) => patch({
-    types: f.types.join(','),
-    from: f.from === MIN_YEAR ? null : String(f.from),
-    to: f.to === MAX_YEAR ? null : String(f.to),
-  })
-
   const [layer, setLayer] = useState<Layer>('none')
   const [draft, setDraft] = useState<Filter>(applied)
   const [load, setLoad] = useState<Load>(() => eventsCache ? { status: 'ready', events: eventsCache } : { status: 'loading' })
-  const [splash] = useState(() => !splashSeen)
   const [attempt, setAttempt] = useState(0)
   const abortRef = useRef<AbortController | undefined>(undefined)
-  const [proposeOpen, setProposeOpen] = useState(false)
-  const proposeParam = params.get('propose') === '1'
+  const proposeOpen = params.get('propose') === '1'
   // undefined - сессия ещё проверяется, null - гость.
   const [me, setMe] = useState<User | null | undefined>(undefined)
   useEffect(() => {
@@ -154,14 +155,12 @@ export const PublicMap: React.FC = () => {
     fetchMe(ac.signal).then(setMe, () => { if (!ac.signal.aborted) setMe(null) })
     return () => ac.abort()
   }, [])
-  // Заявку принимают только от вошедших: гостя ведём на вход, оттуда он вернётся в форму.
-  // По ссылке ?propose=1 - с replace, иначе "Назад" со входа снова попадёт на этот редирект.
-  const toLogin = useCallback((replace = false) => navigate('/login', { replace, state: { back: '/map?propose=1' } }), [navigate])
-  useEffect(() => {
-    if (!proposeParam || me === undefined) return
-    if (me) setProposeOpen(true)
-    else toLogin(true)
-  }, [proposeParam, me, toLogin])
+  const toLogin = () => {
+    const next = new URLSearchParams(params)
+    next.set('propose', '1')
+    next.set('start', '1')
+    navigate('/login', { state: { back: `/map?${next}` } })
+  }
   // Сначала ответ сервера, потом сброс: иначе следующий fetchMe успеет вернуть ещё живую сессию.
   const logout = async () => { await logoutUser(); setMe(null) }
 
@@ -171,7 +170,7 @@ export const PublicMap: React.FC = () => {
     // С кэшем обновляем молча: без плашки, а ошибка оставляет то, что уже на карте.
     const quiet = attempt === 0 && !!eventsCache
     if (!quiet) setLoad({ status: 'loading' })
-    // Ответ устаревшего запуска эффекта не должен перетирать текущий; кнопка "Отмена" прерывает текущий.
+    // Ответ устаревшего запуска эффекта не должен перетирать текущий.
     fetchAllEvents(ac.signal).then(
       events => { if (abortRef.current === ac) setLoad({ status: 'ready', events }) },
       () => { if (abortRef.current === ac && !quiet) setLoad({ status: 'error' }) },
@@ -181,36 +180,43 @@ export const PublicMap: React.FC = () => {
   useEffect(() => { if (load.status === 'ready') eventsCache = load.events }, [load])
 
   const events = load.status === 'ready' ? load.events : []
-  const phase = useSettle(load.status === 'loading', events.length > 0, splash ? SPLASH_MS : undefined, splash ? SPLASH_DONE_MS : undefined)
-  useEffect(() => { if (phase === 'idle') splashSeen = true }, [phase])
-  const full = splash && phase !== 'idle'
-  const filtered = useMemo(() => events.filter(e => matches(applied, e)), [events, applied])
-  const found = useMemo(() => {
-    const needle = q.trim().toLowerCase()
-    return needle ? filtered.filter(e => e.title.toLowerCase().includes(needle)) : filtered
-  }, [filtered, q])
+  const searched = useMemo(() => {
+    const words = normalizeSearch(q).split(/\s+/).filter(Boolean)
+    if (!words.length) return events
+    return events.filter(e => {
+      const text = normalizeSearch(`${e.title} ${yearOf(e)} ${e.description}`)
+      return words.every(word => text.includes(word))
+    })
+  }, [events, q])
+  const found = useMemo(() => searched.filter(e => matches(applied, e)), [searched, applied])
   const foundIds = useMemo(() => new Set(found.map(e => e.id)), [found])
   const isActive = useCallback((e: HistEvent) => foundIds.has(e.id), [foundIds])
 
   // Событие из ссылки может не попасть в список (снято, ещё грузится) - спрашиваем отдельно.
-  const [extra, setExtra] = useState<{ id: number; event: HistEvent | null } | null>(null)
+  const [extra, setExtra] = useState<{ id: number; event?: HistEvent | null; failed?: boolean } | null>(null)
   const inList = events.find(e => e.id === selectedId)
   useEffect(() => {
     if (selectedId === null || inList || load.status !== 'ready' || extra?.id === selectedId) return
     const ac = new AbortController()
-    fetchEvent(selectedId, ac.signal).then(event => setExtra({ id: selectedId, event }), () => {})
+    fetchEvent(selectedId, ac.signal).then(
+      event => { if (!ac.signal.aborted) setExtra({ id: selectedId, event }) },
+      () => { if (!ac.signal.aborted) setExtra({ id: selectedId, failed: true }) },
+    )
     return () => ac.abort()
   }, [selectedId, inList, load.status, extra])
   const selected = inList ?? (extra?.id === selectedId ? extra.event : undefined)
 
-  // Показ карточки для CTR "карточка -> сайт"; повторы одного посетителя схлопывает отчёт.
-  const cardShown = layer === 'none' && selectedId !== null
-  useEffect(() => { if (cardShown && selectedId !== null) track('card_open', selectedId) }, [cardShown, selectedId])
-  if (selectedId !== null && selected === null) return <NotFound path={`/map?event=${selectedId}`} kind="event" />
-  if (eventParam !== null && selectedId === null) return <NotFound path={`/map?event=${eventParam}`} kind="event" />
+  const missingEvent = eventParam !== null && (selectedId === null || selected === null)
+  const detailFailed = extra?.id === selectedId && extra.failed
 
   const select = (id: number) => { patch({ event: String(id) }); setLayer('none') }
   const closeCard = () => patch({ event: null })
+  const applyFilter = (f: Filter) => patch({
+    types: f.types.join(','),
+    from: f.from === MIN_YEAR ? null : String(f.from),
+    to: f.to === MAX_YEAR ? null : String(f.to),
+    ...(selected && !matches(f, selected) ? { event: null } : {}),
+  })
   // Звезда меняет само событие из ответа сервера: и в списке, и в отдельно запрошенном.
   const onStar = (id: number, star: StarState) => {
     setLoad(l => l.status === 'ready' ? { ...l, events: l.events.map(e => e.id === id ? { ...e, ...star } : e) } : l)
@@ -220,69 +226,74 @@ export const PublicMap: React.FC = () => {
     if (l === 'filters') setDraft(applied)
     setLayer(cur => (cur === l ? 'none' : l))
   }
-  const resetFilters = () => { setDraft(DEFAULT_FILTER); applyFilter(DEFAULT_FILTER) }
-  const propose = () => {
-    if (me) setProposeOpen(true)
-    else if (me === null) toLogin()
+  const closeLayer = () => {
+    setLayer('none')
+    const trigger = layer === 'filters' ? filterButton : listButton
+    requestAnimationFrame(() => (trigger.current ?? searchRef.current)?.focus())
   }
-  const closePropose = () => { setProposeOpen(false); patch({ propose: null }) }
+  const resetFilters = () => { setDraft(DEFAULT_FILTER); applyFilter(DEFAULT_FILTER) }
+  const propose = () => patch({ propose: '1' })
+  const closePropose = () => patch({ propose: null, start: null })
 
-  const highlight = !isDefault(applied)
+  const highlight = hasPeriod(applied)
     ? (i: number) => (i + 9) * 100 >= applied.from && (i + 8) * 100 + 1 <= applied.to
     : (i: number) => !!selected && Math.ceil(yearOf(selected) / 100) === i + 9
-  const pickCentury = (i: number) => {
-    const c = i + 9
-    applyFilter({ ...applied, from: Math.max(MIN_YEAR, (c - 1) * 100 + 1), to: Math.min(MAX_YEAR, c * 100) })
-  }
+  const pickCentury = (i: number) => applyFilter({ ...applied, ...centuryRange(i) })
 
-  const showCard = layer === 'none' && selectedId !== null
-  const overlay = full ? null
-    : phase === 'load'
-    ? { kind: 'loading', title: 'Загружаем события', text: 'Несколько секунд.', action: 'Отмена', run: () => abortRef.current?.abort() }
-    : phase === 'done'
-    ? { kind: 'done', title: 'События загружены', text: `${events.length} ${plural(events.length, EVENTS_WORDS)} на карте.`, action: 'Отмена', run: () => {} }
-    : load.status === 'error'
-      ? { kind: 'error', title: 'Нет связи с сервером', text: 'Проверьте соединение. Фильтры и период сохранены.', action: 'Повторить', run: () => setAttempt(a => a + 1) }
-      : events.length === 0
-        ? { kind: 'empty', title: 'Событий пока нет', text: 'На карте ещё ничего не опубликовано.', action: 'Предложить событие', run: propose }
-        : filtered.length === 0
-          ? { kind: 'empty', title: 'Ничего не найдено', text: `По периоду ${yearLabel(applied.from)} - ${yearLabel(applied.to)}${applied.types.length ? ` и типу ${applied.types.map(t => `"${TYPE_PLURAL[t]}"`).join(', ')}` : ''} событий нет.`, action: 'Сбросить фильтры', run: resetFilters }
+  const showCard = layer === 'none' && selectedId !== null && !missingEvent && !detailFailed && load.status !== 'error'
+  const selectedEventId = selected?.id
+  useEffect(() => {
+    if (showCard && selectedEventId !== undefined) track('card_open', selectedEventId)
+  }, [showCard, selectedEventId])
+  const overlay = load.status === 'error'
+    ? { kind: 'error', title: 'Нет связи с сервером', text: 'Фильтры и период сохранены.', action: 'Повторить', run: () => setAttempt(a => a + 1) }
+    : missingEvent
+      ? { kind: 'empty', title: 'Событие не найдено', text: 'Возможно, его убрали с карты или ссылка устарела.', action: 'Продолжить поиск', run: closeCard }
+      : detailFailed
+        ? { kind: 'error', title: 'Не удалось открыть событие', text: 'Карта и поиск доступны.', action: 'Повторить', run: () => setExtra(null) }
+        : load.status === 'ready' && !events.length
+          ? { kind: 'empty', title: 'Событий пока нет', text: 'На карте ещё ничего не опубликовано.', action: 'Предложить событие', run: propose, buttonClass: 'pm-btn-ghost pm-pill pm-propose-cta' }
           : null
 
   const filtersPanel = (
-    <Filters mobile={mobile} draft={draft} setDraft={setDraft} events={events}
-      onClose={() => setLayer('none')}
-      onApply={() => { applyFilter(draft); setLayer('none') }}
-      onReset={resetFilters} />
+    <Filters mobile={mobile} draft={draft} setDraft={setDraft} events={searched}
+      onClose={closeLayer}
+      onApply={() => { applyFilter(draft); closeLayer() }}
+      onReset={() => setDraft(DEFAULT_FILTER)} />
   )
 
   // Окно всегда вторым в фрагменте: при смене ветки React сохраняет черновик заявки.
-  const modal = <ProposeModal open={proposeOpen && !!me} email={me?.email ?? ''} mobile={mobile} onClose={closePropose} />
+  const modal = <ProposeModal key={me?.publicId ?? 'guest'} open={proposeOpen && me !== undefined} account={me ?? null}
+    start={params.get('start') === '1'} mobile={mobile} onLogin={toLogin} onClose={closePropose} />
   // На телефоне фильтры и лента - экраны поверх карты: карта остаётся смонтированной и не теряет вид.
   const screen = mobile && (layer === 'filters' || layer === 'feed')
-  const feed = <Feed mobile={mobile} events={found} applied={applied} onSelect={select} onClose={() => setLayer('none')} onPropose={propose} />
+  const activeFilters = !isDefault(applied) && <ActiveFilters filter={applied} onChange={applyFilter} />
+  const feed = <Feed mobile={mobile} events={found} query={q} filters={activeFilters}
+    onSelect={select} onClearQuery={() => patch({ q: null })} onClose={closeLayer} />
 
   return (
     <>
-    <div className={`pm-root${overlay && overlay.kind !== 'empty' ? ' pm-dim' : ''}`}>
+    <div className={`pm-root pm-atlas${overlay?.kind === 'error' ? ' pm-dim' : ''}`}>
       <MapView ref={mapRef} events={events} isActive={isActive} selectedId={showCard ? selectedId : null}
         onSelect={select} onMapClick={showCard ? closeCard : undefined} pad={mobile ? 16 : 48} labels={!mobile}
         callout={showCard && !mobile && <Card key={selectedId} event={selected ?? undefined} onClose={closeCard} onStar={onStar} />} />
 
       {!screen && (
       <>
-        <div role="banner" className="pm-header">
+        <div role="banner" className="pm-header pm-map-header">
           <Logo short={mobile} onClick={() => { setLayer('none'); navigate('/map') }} />
-          <div className="pm-grow" />
-          <HeaderNav me={me ?? null} mobile={mobile} onLogout={logout} onPropose={propose} proposeOpen={proposeOpen} />
+          <HeaderNav me={me ?? null} mobile={mobile} onLogout={logout} onPropose={propose} />
         </div>
 
         <Presence>{!mobile && layer !== 'filters' && layer !== 'feed' && (
           <nav className="pm-rail pm-glass" aria-label="Управление картой">
-            <button type="button" onClick={() => openLayer('filters')} title="Фильтры" className={filterBadge(applied) ? 'on' : ''} aria-label="Фильтры">
+            <button ref={filterButton} type="button" onClick={() => openLayer('filters')} title="Фильтры" className={filterBadge(applied) ? 'on' : ''} aria-label="Фильтры">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path transform="translate(3 4)" d="M14.3879,9.708 C16.1039,9.708 17.4999,11.097 17.4999,12.804 C17.4999,14.511 16.1039,15.9 14.3879,15.9 C12.6709,15.9 11.2739,14.511 11.2739,12.804 C11.2739,11.097 12.6709,9.708 14.3879,9.708 Z M14.3879,11.208 C13.4979,11.208 12.7739,11.924 12.7739,12.804 C12.7739,13.685 13.4979,14.4 14.3879,14.4 C15.2769,14.4 15.9999,13.685 15.9999,12.804 C15.9999,11.924 15.2769,11.208 14.3879,11.208 Z M7.0803,12.0928 C7.4943,12.0928 7.8303,12.4288 7.8303,12.8428 C7.8303,13.2568 7.4943,13.5928 7.0803,13.5928 L0.7793,13.5928 C0.3653,13.5928 0.0293,13.2568 0.0293,12.8428 C0.0293,12.4288 0.3653,12.0928 0.7793,12.0928 L7.0803,12.0928 Z M3.113,0 C4.83,0 6.226,1.39 6.226,3.097 C6.226,4.804 4.83,6.192 3.113,6.192 C1.397,6.192 0,4.804 0,3.097 C0,1.39 1.397,0 3.113,0 Z M3.113,1.5 C2.224,1.5 1.5,2.216 1.5,3.097 C1.5,3.977 2.224,4.692 3.113,4.692 C4.003,4.692 4.726,3.977 4.726,3.097 C4.726,2.216 4.003,1.5 3.113,1.5 Z M16.1911,2.4004 C16.6051,2.4004 16.9411,2.7364 16.9411,3.1504 C16.9411,3.5644 16.6051,3.9004 16.1911,3.9004 L9.8911,3.9004 C9.4771,3.9004 9.1411,3.5644 9.1411,3.1504 C9.1411,2.7364 9.4771,2.4004 9.8911,2.4004 L16.1911,2.4004 Z" />
               </svg>
+            </button>
+            <button ref={listButton} type="button" onClick={() => openLayer('feed')} title="Список событий" aria-label="Список событий">
+              <NavIcon d="M5 7h14M5 12h14M5 17h14" />
             </button>
             <button type="button" onClick={() => mapRef.current?.zoomBy(1.6)} title="Приблизить">+</button>
             <button type="button" onClick={() => mapRef.current?.zoomBy(1 / 1.6)} title="Отдалить">-</button>
@@ -290,47 +301,75 @@ export const PublicMap: React.FC = () => {
         )}</Presence>
 
         <div className={`pm-search-wrap${layer === 'filters' || layer === 'feed' ? ' pm-muted' : ''}`}>
-          <label className="pm-search pm-glass pm-glow">
-            <input value={q} maxLength={100} placeholder="Найти событие" aria-label="Найти событие"
-              onChange={e => { patch({ q: e.target.value }); setLayer('search') }}
-              onFocus={() => q && setLayer('search')}
-              onKeyDown={e => { if (e.key === 'Escape') setLayer('none'); if (e.key === 'Enter' && found[0]) select(found[0].id) }} />
-            {showCard && q
-              ? <button type="button" className="pm-link" onClick={() => setLayer('search')}>Показать список ↓</button>
-              : phase === 'idle' && events.length > 0 && <span className="pm-counter" key={q ? `${found.length}/${filtered.length}` : filtered.length}>{q ? `${found.length} из ${filtered.length}` : filtered.length}</span>}
-          </label>
-          <Presence>{layer === 'search' && !!q && (
+          {!showCard && layer === 'none' && <h1 className="atlas-map-title">Исторический атлас</h1>}
+          <div className="pm-search pm-glass pm-glow" role="search">
+            <NavIcon d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M15 15l6 6" />
+            <input ref={searchRef} value={q} maxLength={100} placeholder="Найти событие" aria-label="Найти событие"
+              onChange={e => { patch({ q: e.target.value, event: null }); setLayer('search') }}
+              onClick={() => q.trim() && setLayer('search')}
+              onKeyDown={e => {
+                if (e.key === 'Escape') setLayer('none')
+                if (e.key === 'Enter' && found[0]) select(found[0].id)
+              }} />
+            {q && <button type="button" className="pm-search-clear pm-close-sm" aria-label="Очистить поиск"
+              onClick={() => { patch({ q: null }); searchRef.current?.focus() }}>×</button>}
+            {!showCard && load.status === 'ready' && <span className="pm-counter" role="status">
+              {found.length} {plural(found.length, EVENTS_WORDS)}
+            </span>}
+          </div>
+          {activeFilters}
+          {load.status === 'loading' && <div className="pm-map-loading pm-glass" role="status"><LoadMark />Загружаем события</div>}
+          <Presence>{!showCard && load.status === 'ready' && ((layer === 'search' && !!q.trim()) || (layer === 'none' && !found.length && events.length > 0)) && (
             <div className="pm-results pm-glass">
-              {found.length === 0 && <div className="pm-results-empty">Ничего не нашлось</div>}
-              {found.slice(0, 8).map((e, i) => (
+              {!found.length && <div className="pm-results-empty">
+                {hasPeriod(applied) || applied.types.length ? 'Событий по этим условиям нет.' : 'Ничего не нашлось. Попробуйте другое название или год.'}
+                {!isDefault(applied) && <button type="button" className="pm-btn-text" onClick={resetFilters}>Сбросить фильтры</button>}
+              </div>}
+              {found.slice(0, SEARCH_PREVIEW).map((e, i) => (
                 <button type="button" key={e.id} className="pm-result" style={{ '--i': i } as React.CSSProperties} onClick={() => select(e.id)}>
                   <Thumb e={e} size={40} />
                   <span className="pm-year">{yearOf(e)}</span>
                   <span className="pm-result-title">{e.title}</span>
-                  <span className="pm-grow" />
-                  <span className="pm-dim-text">{TYPE_LABEL[e.eventType]}</span>
+                  <span className="pm-dim-text pm-result-type">{TYPE_LABEL[e.eventType]}</span>
                 </button>
               ))}
+              {found.length > SEARCH_PREVIEW && <button type="button" className="pm-btn-text pm-all-results"
+                onClick={() => openLayer('feed')}>Все результаты ({found.length})</button>}
             </div>
           )}</Presence>
         </div>
 
         <Presence>{!mobile && layer === 'filters' && filtersPanel}</Presence>
+        <Presence>{!mobile && layer === 'feed' && feed}</Presence>
 
-        <div className="pm-centuries" aria-label="Шкала веков">
+        {!mobile && !showCard && layer === 'none' && !q && found.length > 0 && (
+          <section aria-label="События на карте" className="atlas-shelf">
+            <div className="atlas-shelf-head"><h2>События на карте</h2><button onClick={() => openLayer('feed')}>Все события</button></div>
+            <div className="atlas-shelf-items">{found.slice(0, 3).map(e => (
+              <button key={e.id} onClick={() => select(e.id)}>
+                <Thumb e={e} size={64} /><span><small>{yearOf(e)} · {TYPE_LABEL[e.eventType]}</small><b>{e.title}</b></span>
+              </button>
+            ))}</div>
+          </section>
+        )}
+
+        {!mobile && layer === 'none' && !showCard && <div className="pm-centuries" aria-label="Шкала веков">
+          <span className="atlas-period-label">Век</span>
           {ROMAN.map((n, i) => (
-            <button type="button" key={n} className={highlight(i) ? 'on' : ''} onClick={() => pickCentury(i)} title={`${n} век`}>
+            <button type="button" key={n} className={highlight(i) ? 'on' : ''} onClick={() => pickCentury(i)}
+              aria-label={`${n} век`} aria-pressed={hasPeriod(applied) && highlight(i)} title={`${n} век`}>
               <span>{n}</span><i />
             </button>
           ))}
-        </div>
+        </div>}
 
         {mobile && (
           <div className="pm-bottombar">
-            <button type="button" className="pm-glass pm-grow" onClick={() => openLayer('filters')}>
+            <button ref={filterButton} type="button" className="pm-glass pm-grow" onClick={() => openLayer('filters')}>
               Фильтры {filterBadge(applied) > 0 && <span className="pm-badge">{filterBadge(applied)}</span>}
             </button>
-            <button type="button" className="pm-glass pm-round" onClick={() => openLayer('feed')} aria-label="Лента событий">☰</button>
+            <button ref={listButton} type="button" className="pm-glass pm-grow" onClick={() => openLayer('feed')}>Список событий</button>
+            <button type="button" className="pm-btn-ghost pm-pill pm-propose-cta pm-map-propose" onClick={propose}>Предложить событие</button>
           </div>
         )}
 
@@ -338,19 +377,16 @@ export const PublicMap: React.FC = () => {
 
         <Presence>{overlay && (
           <div className={`pm-state pm-glass pm-state-${overlay.kind}`} role={overlay.kind === 'error' ? 'alert' : 'status'}>
-            {overlay.kind === 'loading' || overlay.kind === 'done'
-              ? <LoadMark done={overlay.kind === 'done'} />
-              : <div className="pm-state-icon">{overlay.kind === 'error' ? '!' : '0'}</div>}
+            <div className="pm-state-icon">{overlay.kind === 'error' ? '!' : '0'}</div>
             <div className="pm-state-title" key={`t${overlay.kind}`}>{overlay.title}</div>
             <div className="pm-state-text" key={`x${overlay.kind}`}>{overlay.text}</div>
-            <button type="button" className={overlay.kind === 'loading' ? 'pm-btn-ghost' : 'pm-btn'} onClick={overlay.run}>{overlay.action}</button>
+            <button type="button" className={overlay.buttonClass ?? 'pm-btn'} onClick={overlay.run}>{overlay.action}</button>
           </div>
         )}</Presence>
       </>
       )}
       {/* На телефоне фильтры и лента - экраны поверх остального; уходя, закрывают уже вернувшийся интерфейс. */}
       <Presence>{screen && (layer === 'filters' ? filtersPanel : feed)}</Presence>
-      {full && <Splash phase={phase} done={`${events.length} ${plural(events.length, EVENTS_WORDS)} на карте`} onCancel={() => abortRef.current?.abort()} />}
     </div>
     {modal}
     </>
@@ -406,7 +442,6 @@ const EventInfo: React.FC<{ e: HistEvent; onStar: OnStar }> = ({ e, onStar }) =>
   <>
     <div className="pm-card-head">
       <h2 className="pm-card-title">{e.title}</h2>
-      <span className="pm-year">{yearOf(e)}</span>
     </div>
     <div className="pm-card-sub">
       <span className={`pm-card-type ${e.eventType}`}>{TYPE_LABEL[e.eventType]}</span>
@@ -425,13 +460,14 @@ const EventInfo: React.FC<{ e: HistEvent; onStar: OnStar }> = ({ e, onStar }) =>
 
 const EventActions: React.FC<{ e: HistEvent; className?: string }> = ({ e, className = 'pm-card-actions' }) => {
   const { share, copied } = useShare(e)
+  const { search } = useLocation()
   return (
     <div className={className}>
       <button type="button" className="pm-card-share" onClick={share}>
         <Icon d={ICON.share} />{copied ? 'Скопировано' : 'Поделиться'}
       </button>
-      <Link className="pm-card-more" to={eventPath(e.id)} onClick={() => track('card_click', e.id)}>
-        <Icon d={ICON.open} />Узнать больше
+      <Link className="pm-card-more" to={eventPath(e.id)} state={{ mapSearch: search }} onClick={() => track('card_click', e.id)}>
+        <Icon d={ICON.open} />Читать событие
       </Link>
     </div>
   )
@@ -450,21 +486,31 @@ const Icon: React.FC<{ d: string }> = ({ d }) => (
 const Sheet: React.FC<{ event: HistEvent | undefined; onClose: () => void; onStar: OnStar; className?: string }> = ({ event: e, onClose, onStar, className = '' }) => {
   const [open, setOpen] = useState(false)
   const startY = useRef<number | null>(null)
+  const dragged = useRef(false)
   const onUp = (y: number) => {
     if (startY.current === null) return
     const dy = y - startY.current
     startY.current = null
     if (dy < -30) setOpen(true)
     else if (dy > 30) open ? setOpen(false) : onClose()
-    else setOpen(o => !o)
   }
   return (
     <>
       <div className={`pm-sheet-shade ${className}`} onClick={onClose} />
-      <section className={`pm-sheet${open ? ' open' : ''} ${className}`} aria-label="Карточка события">
-        <div className="pm-sheet-handle" role="button" aria-label={open ? 'Свернуть' : 'Развернуть'}
-          onPointerDown={ev => { startY.current = ev.clientY }} onPointerUp={ev => onUp(ev.clientY)}>
-          <i />
+      <section className={`pm-sheet${open ? ' open' : ''} ${className}`} inert={className.endsWith(' out')} aria-label="Карточка события">
+        <div className="pm-sheet-toolbar">
+          <button type="button" className="pm-sheet-handle" aria-expanded={open} aria-label={open ? 'Свернуть' : 'Развернуть'}
+            onClick={ev => { if (!ev.detail || !dragged.current) setOpen(o => !o) }}
+            onPointerDown={ev => { dragged.current = false; startY.current = ev.clientY; ev.currentTarget.setPointerCapture(ev.pointerId) }}
+            onPointerUp={ev => {
+              dragged.current = startY.current !== null && Math.abs(ev.clientY - startY.current) > 30
+              if (dragged.current) onUp(ev.clientY)
+              startY.current = null
+            }}
+            onPointerCancel={() => { startY.current = null }}>
+            <i />
+          </button>
+          <button type="button" className="pm-close-sm" onClick={onClose} aria-label="Закрыть карточку">×</button>
         </div>
         {!e ? <div className="pm-sheet-body"><span className="pm-skel-lines"><i /><i /></span></div> : (
           <>
@@ -488,19 +534,41 @@ const TypeGlyph: React.FC<{ t: EventType }> = ({ t }) => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden>{GLYPH[t].map(d => <path key={d} d={d} />)}</svg>
 )
 
+const ActiveFilters: React.FC<{ filter: Filter; onChange: (f: Filter) => void }> = ({ filter, onChange }) => (
+  <div className="pm-chips pm-applied-filters" role="group" aria-label="Активные фильтры">
+    {hasPeriod(filter) && (
+      <button type="button" className="on" aria-label="Снять фильтр по периоду"
+        onClick={() => onChange({ ...filter, from: MIN_YEAR, to: MAX_YEAR })}>
+        {filter.from} - {yearLabel(filter.to)} <span aria-hidden="true">×</span>
+      </button>
+    )}
+    {filter.types.map(t => (
+      <button type="button" key={t} className="on" aria-label={`Снять фильтр: ${TYPE_PLURAL[t]}`}
+        onClick={() => onChange({ ...filter, types: filter.types.filter(type => type !== t) })}>
+        {TYPE_PLURAL[t]} <span aria-hidden="true">×</span>
+      </button>
+    ))}
+  </div>
+)
+
 const Filters: React.FC<{
   mobile: boolean; draft: Filter; setDraft: (f: Filter) => void; events: HistEvent[]
   onClose: () => void; onApply: () => void; onReset: () => void; className?: string
 }> = ({ mobile, draft, setDraft, events, onClose, onApply, onReset, className = '' }) => {
+  const panelRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { panelRef.current?.focus() }, [])
   const n = events.filter(e => matches(draft, e)).length
-  // Пока год вводится руками, он может выйти за диапазон: полоса не должна вылезать из трека.
-  const pct = (y: number) => Math.min(100, Math.max(0, ((y - MIN_YEAR) / (MAX_YEAR - MIN_YEAR)) * 100))
   const toggle = (t: EventType) => setDraft({ ...draft, types: draft.types.includes(t) ? draft.types.filter(x => x !== t) : [...draft.types, t] })
   const setFrom = (v: number) => setDraft({ ...draft, from: Math.min(clampYear(v, MIN_YEAR), draft.to) })
   const setTo = (v: number) => setDraft({ ...draft, to: Math.max(clampYear(v, MAX_YEAR), draft.from) })
   const badge = filterBadge(draft)
+  const century = ROMAN.findIndex((_, i) => {
+    const { from, to } = centuryRange(i)
+    return from === draft.from && to === draft.to
+  })
   return (
-    <section className={`${mobile ? 'pm-screen' : 'pm-panel pm-glass'} ${className}`} aria-label="Фильтры">
+    <section ref={panelRef} tabIndex={-1} inert={className.endsWith(' out')} className={`${mobile ? 'pm-screen' : 'pm-panel pm-glass'} ${className}`}
+      aria-label="Фильтры" onKeyDown={e => { if (e.key === 'Escape') onClose() }}>
       <div className="pm-panel-head">
         <h2>Фильтры</h2>
         {badge > 0 && <span className="pm-badge">{badge}</span>}
@@ -514,7 +582,7 @@ const Filters: React.FC<{
             <button type="button" key={t} aria-pressed={draft.types.includes(t)} className={draft.types.includes(t) ? 'on' : ''} onClick={() => toggle(t)}>
               <TypeGlyph t={t} />
               <span>{TYPE_PLURAL[t]}</span>
-              <span className="pm-grow" /><span className="pm-mono">{events.filter(e => e.eventType === t).length}</span>
+              <span className="pm-grow" /><span className="pm-mono">{events.filter(e => e.eventType === t && yearOf(e) >= draft.from && yearOf(e) <= draft.to).length}</span>
             </button>
           ))}
         </div>
@@ -522,52 +590,54 @@ const Filters: React.FC<{
       </div>
       <div className="pm-panel-sec">
         <div className="pm-label">Период</div>
+        <select className="pm-century-select" aria-label="Выбрать век" value={century < 0 ? (hasPeriod(draft) ? 'custom' : '') : String(century)}
+          onChange={e => setDraft({ ...draft, ...(e.target.value ? centuryRange(Number(e.target.value)) : { from: MIN_YEAR, to: MAX_YEAR }) })}>
+          <option value="">Все века</option>
+          {century < 0 && hasPeriod(draft) && <option value="custom" disabled>Свой период</option>}
+          {ROMAN.map((name, i) => <option key={name} value={i}>{name} век</option>)}
+        </select>
         <div className="pm-years">
-          <input type="number" min={MIN_YEAR} max={MAX_YEAR} value={draft.from} aria-label="С года"
+          <input type="number" min={MIN_YEAR} max={MAX_YEAR} value={draft.from || ''} aria-label="С года"
             onChange={e => setDraft({ ...draft, from: Number(e.target.value) })} onBlur={e => setFrom(Number(e.target.value))} />
           <span className="pm-dim-text">-</span>
-          <input type="number" min={MIN_YEAR} max={MAX_YEAR} value={draft.to} aria-label="По год"
-            onChange={e => setDraft({ ...draft, to: Number(e.target.value) })} onBlur={e => setTo(Number(e.target.value))} />
-        </div>
-        <div className="pm-range">
-          <div className="pm-range-track"><i style={{ left: `${pct(draft.from)}%`, right: `${100 - pct(draft.to)}%` }} /></div>
-          <input type="range" min={MIN_YEAR} max={MAX_YEAR} value={draft.from} aria-label="Начало периода" onChange={e => setFrom(Number(e.target.value))} />
-          <input type="range" min={MIN_YEAR} max={MAX_YEAR} value={draft.to} aria-label="Конец периода" onChange={e => setTo(Number(e.target.value))} />
-          <div className="pm-range-ends"><span>{MIN_YEAR}</span><span>н.в.</span></div>
+          <input type="number" min={MIN_YEAR} max={MAX_YEAR} value={draft.to || ''} aria-label="По год"
+            onChange={e => setDraft({ ...draft, to: Number(e.target.value) })} onBlur={e => setTo(Number(e.target.value || MAX_YEAR))} />
         </div>
       </div>
       {mobile && <div className="pm-grow" />}
       <div className="pm-panel-foot">
         <button type="button" className="pm-btn pm-grow" onClick={onApply}>
-          {mobile ? `Показать ${n} ${plural(n, EVENTS_WORDS)}` : `Применить · ${n}`}
+          {`Показать ${n} ${plural(n, EVENTS_WORDS)}`}
         </button>
-        <button type="button" className="pm-btn-text" onClick={onReset}>{mobile ? 'Сброс' : 'Сбросить'}</button>
+        <button type="button" className="pm-btn-text" onClick={onReset}>Сбросить</button>
       </div>
     </section>
   )
 }
 
 const Feed: React.FC<{
-  mobile?: boolean; events: HistEvent[]; applied: Filter
-  onSelect: (id: number) => void; onClose: () => void; onPropose: () => void; className?: string
-}> = ({ mobile, events, applied, onSelect, onClose, onPropose, className = '' }) => {
+  mobile?: boolean; events: HistEvent[]; query: string; filters: React.ReactNode
+  onSelect: (id: number) => void; onClose: () => void; onClearQuery: () => void; className?: string
+}> = ({ mobile, events, query, filters, onSelect, onClose, onClearQuery, className = '' }) => {
+  const panelRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { panelRef.current?.focus() }, [])
   const sorted = useMemo(() => [...events].sort((a, b) => a.eventDate.localeCompare(b.eventDate)), [events])
   return (
-    <section className={`${mobile ? 'pm-screen' : 'pm-panel pm-glass pm-feed'} ${className}`} aria-label="Лента событий">
+    <section ref={panelRef} tabIndex={-1} inert={className.endsWith(' out')} className={`${mobile ? 'pm-screen' : 'pm-panel pm-glass pm-feed'} ${className}`}
+      aria-label="Список событий" onKeyDown={e => { if (e.key === 'Escape') onClose() }}>
       <div className="pm-panel-head">
-        <h2>Лента событий</h2>
+        <h2>Список событий</h2>
         <span className="pm-grow" />
         <span className="pm-dim-text">{events.length}</span>
         {!mobile && <button type="button" className="pm-close-sm" onClick={onClose} aria-label="Закрыть">×</button>}
       </div>
-      {!isDefault(applied) && (
-        <div className="pm-chips pm-feed-chips">
-          {(applied.from !== MIN_YEAR || applied.to !== MAX_YEAR) && <span className="on">{applied.from} - {yearLabel(applied.to)}</span>}
-          {applied.types.map(t => <span key={t}>{TYPE_PLURAL[t]}</span>)}
-        </div>
-      )}
+      {query.trim() && <div className="pm-feed-query">
+        <span>Поиск: {query}</span>
+        <button type="button" className="pm-close-sm" aria-label="Очистить поиск" onClick={onClearQuery}>×</button>
+      </div>}
+      {filters}
       <div className="pm-feed-list">
-        {sorted.length === 0 && <div className="pm-results-empty">Под фильтр ничего не попало</div>}
+        {sorted.length === 0 && <div className="pm-results-empty">Событий по этим условиям нет.</div>}
         {sorted.map(e => (
           <button type="button" key={e.id} className="pm-feed-item" onClick={() => onSelect(e.id)}>
             <Thumb e={e} size={52} />
@@ -581,7 +651,6 @@ const Feed: React.FC<{
       {mobile && (
         <div className="pm-panel-foot">
           <button type="button" className="pm-glass pm-grow pm-tall" onClick={onClose}>На карту</button>
-          <button type="button" className="pm-btn-ghost pm-round" onClick={onPropose} aria-label="Предложить событие">+</button>
         </div>
       )}
     </section>

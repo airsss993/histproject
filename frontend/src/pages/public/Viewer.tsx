@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { NotFound } from './NotFound.tsx'
 import { StarButton, Views } from './Star.tsx'
 import { Avatar } from '../../shared/ui/Avatar.tsx'
 import { fetchEvent, formatDate, profilePath, startView, touchView, TYPE_LABEL, visitorId, type HistEvent } from './api.ts'
 import './public.css'
 
-// Через сколько секунд активного просмотра предложить звезду.
-const STAR_PROMPT_SECONDS = 45
 // Длительность дописывается и по ходу просмотра: мобильный браузер может убить вкладку без pagehide.
+const STAR_PROMPT_SECONDS = 45
 const FLUSH_EVERY_SECONDS = 30
 // Без движения мыши, клавиш, касаний и прокрутки сайта столько секунд счёт стоит: открытая и забытая
 // вкладка иначе набирает часы (на проде был просмотр в 7200 с - половина всего времени).
@@ -20,29 +19,36 @@ const storage = {
 }
 
 const dismissedKey = (id: number) => `hp-star-prompt-dismissed:${id}`
-
-// Сайт события на весь первый экран, под ним строка с названием и звездой, ниже - о событии. Считает активное время просмотра: секунда
-// идёт, только пока вкладка видна, окно в фокусе и человек не бездействует IDLE_SECONDS. Фокус внутри iframe - тоже фокус документа.
 export const Viewer: React.FC = () => {
   const { id: param } = useParams()
-  const id = param && /^\d+$/.test(param) ? Number(param) : null
+  if (!param || !/^\d+$/.test(param) || !Number.isSafeInteger(Number(param))) return <NotFound path={`/event/${param}`} kind="event" />
+  const id = Number(param)
+  return <EventViewer key={id} id={id} />
+}
+
+const EventViewer: React.FC<{ id: number }> = ({ id }) => {
+  const { state } = useLocation()
+  const search = new URLSearchParams(typeof state?.mapSearch === 'string' ? state.mapSearch : '')
+  search.set('event', String(id))
+  search.delete('propose')
+  search.delete('start')
   const [event, setEvent] = useState<HistEvent | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
   // Просмотр записан (не автор) и набрал порог - можно предложить звезду.
   const [promptDue, setPromptDue] = useState(false)
-  const [dismissed, setDismissed] = useState(() => id !== null && storage.get(dismissedKey(id)) !== null)
+  const [dismissed, setDismissed] = useState(() => storage.get(dismissedKey(id)) !== null)
   const frameRef = useRef<HTMLIFrameElement>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (id === null) return
     const ac = new AbortController()
     fetchEvent(id, ac.signal).then(setEvent, (e: Error) => { if (e.name !== 'AbortError') setFailed(true) })
     return () => ac.abort()
-  }, [id])
+  }, [id, attempt])
 
   const ready = !!event
   useEffect(() => {
-    if (!ready || id === null) return
+    if (!ready) return
     const visitor = visitorId()
     let viewId: number | null = null
     let active = 0, sent = 0, scroll = 0, sentScroll = 0, lastInput = Date.now()
@@ -88,7 +94,7 @@ export const Viewer: React.FC = () => {
     }
   }, [ready, id])
 
-  if (id === null || event === null) return <NotFound path={`/event/${param}`} kind="event" />
+  if (event === null) return <NotFound path={`/event/${id}`} kind="event" />
 
   const dismiss = () => {
     storage.set(dismissedKey(id), '1')
@@ -97,50 +103,58 @@ export const Viewer: React.FC = () => {
   const showPrompt = promptDue && !dismissed && !!event && !event.starred
 
   return (
-    <div className="pm-root sv-page">
-      {/* Первый экран: сайт и строка под ним. Остальное о событии - ниже, прокруткой. */}
-      <div className="sv-screen">
-        <div className="sv-window pm-glass">
-          {event
-            ? <iframe ref={frameRef} className="sv-frame" src={event.siteUrl} title={event.title} sandbox="allow-scripts allow-forms allow-popups" />
-            : <div className="sv-frame sv-frame-empty">{failed ? 'Нет связи с сервером' : 'Загружаем...'}</div>}
-          <div className="sv-bar">
-            <Link className="pm-close-sm sv-back" to={`/map?event=${id}`} aria-label="Назад к карте">
-              <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true" fill="none" stroke="currentColor"
-                strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-            </Link>
-            <h1 className="sv-title">{event?.title}</h1>
-            {showPrompt && (
-              <span className="sv-prompt" role="status">
-                Понравился сайт? Поставьте звезду
-                <button type="button" className="pm-close-sm" onClick={dismiss} aria-label="Скрыть подсказку">×</button>
-              </span>
-            )}
-            {event && <Views count={event.visitors} />}
-            {event && (
-              <StarButton id={event.id} stars={event.stars} starred={event.starred}
-                onChange={s => setEvent({ ...event, ...s })} className="pm-btn-ghost pm-pill sv-star" />
-            )}
-          </div>
-        </div>
-      </div>
-      {event && (
-        <section className="sv-info" id="sv-info">
-          <div className="pm-card-sub">
-            <span className={`pm-card-type ${event.eventType}`}>{TYPE_LABEL[event.eventType]}</span>
-            <i />
-            <span>{formatDate(event.eventDate)}</span>
-            {event.author && (<>
-              <i />
-              <Link className="sv-author" to={profilePath(event.author.publicId)} aria-label={`Автор сайта: ${event.author.firstName} ${event.author.lastName}`}>
-                <Avatar seed={event.author.publicId} size={24} />
-                {event.author.firstName} {event.author.lastName}
-              </Link>
-            </>)}
-          </div>
-          {event.description && <p className="sv-text">{event.description}</p>}
+    <main className="pm-root sv-page">
+      <div className="sv-content">
+        <header className="sv-bar">
+          <Link className="pm-btn-ghost pm-pill sv-back" to={{ pathname: '/map', search: `?${search}` }}>
+            <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true" fill="none" stroke="currentColor"
+              strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+            Назад к карте
+          </Link>
+          <span className="pm-grow" />
+          {showPrompt && (
+            <span className="sv-prompt" role="status">
+              Понравился сайт? Поставьте звезду
+              <button type="button" className="pm-close-sm" onClick={dismiss} aria-label="Скрыть подсказку">×</button>
+            </span>
+          )}
+          {event && <Views count={event.visitors} />}
+          {event && <StarButton id={event.id} stars={event.stars} starred={event.starred}
+            onChange={value => setEvent({ ...event, ...value })} className="pm-btn-ghost pm-pill sv-star" />}
+        </header>
+        <section className="sv-info">
+          <h1 className="sv-title">{event?.title ?? 'Событие'}</h1>
+          {event ? (
+            <>
+              <div className="pm-card-sub">
+                <span className={`pm-card-type ${event.eventType}`}>{TYPE_LABEL[event.eventType]}</span>
+                <i />
+                <span>{formatDate(event.eventDate)}</span>
+                {event.author && (
+                  <>
+                    <i />
+                    <Link className="sv-author" to={profilePath(event.author.publicId)} aria-label={`Автор сайта: ${event.author.firstName} ${event.author.lastName}`}>
+                      <Avatar seed={event.author.publicId} size={24} />
+                      {event.author.firstName} {event.author.lastName}
+                    </Link>
+                  </>
+                )}
+              </div>
+              {event.description && <p className="sv-text">{event.description}</p>}
+            </>
+          ) : failed ? (
+            <div className="sv-message" role="alert">
+              Не удалось загрузить событие.
+              <button type="button" className="pm-btn-ghost" onClick={() => { setFailed(false); setAttempt(n => n + 1) }}>Повторить</button>
+            </div>
+          ) : <p role="status">Загружаем событие...</p>}
         </section>
-      )}
-    </div>
+        {event && (
+          <div className="sv-window pm-glass">
+            <iframe ref={frameRef} className="sv-frame" src={event.siteUrl} title={event.title} sandbox="allow-scripts allow-forms allow-popups" />
+          </div>
+        )}
+      </div>
+    </main>
   )
 }

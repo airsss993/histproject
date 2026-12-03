@@ -1,7 +1,6 @@
 import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { Splash } from '../shared/ui/Loader.tsx'
 import { CookieNotice } from '../shared/ui/CookieNotice.tsx'
 import '../pages/public/public.css'
 
@@ -25,8 +24,7 @@ const rootElement = document.getElementById('root');
             <Routes>
               <Route path="/" element={<Navigate to="/map" replace />} />
               <Route path="/app" element={<Navigate to="/map" replace />} />
-              {/* Пока грузится код карты - та же заставка, что потом покажет сама карта. */}
-              <Route path="/map" element={<Suspense fallback={<Splash phase="load" />}><PublicMap /></Suspense>} />
+              <Route path="/map" element={<Suspense fallback={<div className="pm-root pm-route-loading" role="status">Открываем карту</div>}><PublicMap /></Suspense>} />
               <Route path="/about" element={<About />} />
               <Route path="/guide" element={<Guide />} />
               <Route path="/login" element={<AuthPage key="login" mode="login" />} />

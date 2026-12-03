@@ -1,11 +1,11 @@
 /* Профиль автора. Плашка с шкалой веков сверху, незавершённые заявки строкой пути (референс заказа),
    опубликованные - витриной превью. Токены, стекло, кнопки и чипы - из public.css и shared/ui. */
-.pf-page { overflow-y: auto; overflow-x: hidden; background: var(--ink); }
+.pf-page { overflow-y: auto; overflow-x: hidden; background: var(--atlas-bg); }
 .pf-page a { color: inherit; text-decoration: none; }
 
 .pf-header {
   position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 20px; height: 84px; padding: 0 28px;
-  background: linear-gradient(var(--ink) 55%, rgba(1, 0, 17, 0));
+  background: linear-gradient(rgba(1, 0, 17, 0.94), rgba(1, 0, 17, 0.65) 64%, transparent);
 }
 .pf-main { max-width: 1040px; margin: 0 auto; padding: 8px 28px 96px; display: flex; flex-direction: column; gap: 20px; }
 /* Появление: блоки профиля выплывают по очереди сверху вниз, карточки внутри списков - следом за своим блоком.
@@ -15,18 +15,18 @@
 .pf-main > :nth-child(3) { animation-delay: 160ms; }
 .pf-main > :nth-child(4) { animation-delay: 240ms; }
 .pf-main > :nth-child(n+5) { animation-delay: 320ms; }
-.pf-list > *, .pf-gallery > * { animation-delay: calc(320ms + min(var(--i, 0), 8) * 60ms); }
+.pf-list > *, .pf-gallery > * { animation-delay: calc(320ms + min(var(--i, 0), 4) * 55ms); }
 
 /* Шапка профиля: имя, счётчики, под ними шкала веков с событиями автора. */
 .pf-hero {
   position: relative; overflow: hidden;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px;
-  padding: 26px 30px; border-radius: 28px;
+  padding: clamp(22px, 4vw, 44px); border-radius: 28px;
 }
 /* Тёплый отсвет от аватара: плашка перестаёт быть ровным прямоугольником. */
 .pf-hero::before {
-  content: ''; position: absolute; left: -80px; top: -120px; width: 420px; height: 320px; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(199, 174, 127, 0.16), transparent);
+  content: ''; position: absolute; left: -80px; top: -120px; width: 620px; height: 400px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(199, 174, 127, 0.25), transparent);
 }
 .pf-hero > * { position: relative; }
 .pf-avatar { flex: none; border-radius: 28px; box-shadow: 0 0 0 1px var(--gold-line), 0 10px 30px rgba(0, 0, 20, 0.5); }
@@ -203,4 +203,19 @@
 @media (max-width: 860px) {
   .pf-settings { padding: 18px; }
   .pf-page .pf-settings-link { margin-left: 0; }
+}
+
+.pf-page .pf-header { background: #192b22; }
+.pf-page .pf-hero { background: linear-gradient(105deg, #1d3329fc 24%, #24392edb), url('/atlas/perm.webp') center / cover; }
+
+.pf-workspace { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (min-width: 1024px) {
+  .pf-main:has(.pf-workspace) { max-width: 1400px; display: grid; grid-template-columns: minmax(275px,.42fr) minmax(0,1fr); align-items: start; padding-top: 24px; }
+  .pf-page .pf-hero { position: sticky; top: 104px; display: flex; align-items: flex-start; flex-direction: column; padding: 26px; }
+  .pf-hero .pf-stats { width: 100%; flex-direction: column; gap: 0; }
+  .pf-hero .pf-stats > div { flex-direction: row; justify-content: space-between; padding: 8px 0; background: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; }
+  .pf-hero .pf-stats dt { text-transform: none; font-size: 14px; letter-spacing: 0; }
+  .pf-hero .pf-stats dd { font-size: 22px; }
+  .pf-hero .pf-rail { width: 100%; }
+  .pf-hero .pf-rail-scale span:nth-child(even) { visibility: hidden; }
 }

@@ -6,9 +6,6 @@ import { Check } from '../../shared/ui/Field.tsx'
 import './public.css'
 import './auth.css'
 
-// Правая половина экрана. Картинку сгенерируем позже: путь от public/, например '/auth-art.jpg'.
-const ART: string | null = null
-
 const CODE_LEN = 6
 const NO_ACCOUNT = 'Аккаунта с этой почтой нет'
 const TAKEN = 'Эта почта уже зарегистрирована'
@@ -19,15 +16,9 @@ type Field = 'firstName' | 'lastName' | 'email' | 'code' | 'consent'
 type Errors = Partial<Record<Field, string>>
 
 const COPY: Record<Mode, { title: string; sub: string; backSub: string; alt: string; altLink: string; altTo: string }> = {
-  login: { title: 'С возвращением', sub: 'Войдите по коду из письма', backSub: 'Чтобы предложить событие, войдите по коду из письма', alt: 'Нет аккаунта?', altLink: 'Зарегистрироваться', altTo: '/register' },
+  login: { title: 'Вход в атлас', sub: 'Войдите по коду из письма', backSub: 'Чтобы предложить событие, войдите по коду из письма', alt: 'Нет аккаунта?', altLink: 'Зарегистрироваться', altTo: '/register' },
   register: { title: 'Создать аккаунт', sub: 'Код для входа придёт на почту', backSub: 'Чтобы предложить событие, создайте аккаунт. Код для входа придёт на почту', alt: 'Уже есть аккаунт?', altLink: 'Войти', altTo: '/login' },
 }
-
-const Arrow = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-)
 
 // Общая ошибка по ответу API. Поля и известные коды разбирает вызывающий.
 function problem(res: Extract<ApiResult, { ok: false }>) {
@@ -40,10 +31,10 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
   const navigate = useNavigate()
   const mobile = useIsMobile()
   // back - куда вернуть после входа; переходы вход <-> регистрация его сохраняют.
-  const { email: prefill = '', back } = (useLocation().state as { email?: string; back?: string } | null) ?? {}
+  const { email: prefill = '', back, mapSearch } = (useLocation().state as { email?: string; back?: string; mapSearch?: string } | null) ?? {}
+  const proposing = !!back && back.startsWith('/map?') && new URLSearchParams(back.split('?')[1]).get('propose') === '1'
   const copy = COPY[mode]
   // Вход перед формой заявки для воронки панели. Повторы одного посетителя схлопывает отчёт.
-  const proposing = back === '/map?propose=1'
   useEffect(() => { if (proposing) track('auth_step', 0) }, [proposing])
 
   const [form, setForm] = useState({ firstName: '', lastName: '', email: prefill })
@@ -55,6 +46,12 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [code, setCode] = useState('')
   const [cooldown, setCooldown] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  const showErrors = (next: Errors) => {
+    setErrors(next)
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+  }
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -75,13 +72,16 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
     if (mode === 'register') {
       if (!form.firstName.trim()) next.firstName = 'Введите имя'
       if (!form.lastName.trim()) next.lastName = 'Введите фамилию'
-      if (!consent) next.consent = 'Без согласия зарегистрироваться нельзя'
+      if (!consent) next.consent = 'Отметьте согласие, чтобы продолжить'
     }
-    if (!email) next.email = 'Введите почту'
-    else if (!EMAIL_RE.test(email)) next.email = 'Похоже, в адресе опечатка'
-    setErrors(next)
+    if (!email) next.email = 'Укажите адрес, на который отправить код'
+    else if (!EMAIL_RE.test(email)) next.email = 'Введите адрес в формате name@mail.ru'
     setNote('')
-    if (Object.keys(next).length) return
+    if (Object.keys(next).length) {
+      showErrors(next)
+      return
+    }
+    setErrors({})
 
     setBusy(true)
     const res = mode === 'register'
@@ -95,9 +95,9 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
       setCooldown(60)
       return
     }
-    if (res.fields) setErrors(res.fields)
-    else if (res.code === 'email_taken') setErrors({ email: TAKEN })
-    else if (res.code === 'user_not_found') setErrors({ email: NO_ACCOUNT })
+    if (res.fields) showErrors(res.fields)
+    else if (res.code === 'email_taken') showErrors({ email: TAKEN })
+    else if (res.code === 'user_not_found') showErrors({ email: NO_ACCOUNT })
     else setNote(problem(res))
   }
 
@@ -109,7 +109,7 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
     setBusy(false)
     if (res.ok) {
       if (proposing) track('auth_step', 2)
-      navigate(back ?? '/map', { replace: true })
+      navigate(back ?? '/map', { replace: true, state: mapSearch ? { mapSearch } : undefined })
       return
     }
     setCode('')
@@ -137,9 +137,9 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
               <div className="au-step" key="code">
                 <h1 id="au-title" className="au-title">Проверьте почту</h1>
                 <p className="au-sub">Отправили код на <b>{sentTo}</b></p>
-                <CodeInput value={code} bad={!!errors.code} disabled={busy}
+                <CodeInput value={code} error={errors.code} disabled={busy}
                   onChange={v => { setCode(v); setErrors({}); if (v.length === CODE_LEN) verify(v) }} />
-                <p className="au-error" role="alert">{errors.code ?? note}</p>
+                {note && <p className="pm-error-box" role="alert">{note}</p>}
                 <div className="au-row">
                   <button type="button" className="pm-btn-text au-small" onClick={() => { setSentTo(null); setErrors({}); setNote('') }}>
                     Изменить почту
@@ -150,11 +150,11 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
                 </div>
               </div>
             ) : (
-              <form className="au-step" key={mode} onSubmit={send} noValidate>
+              <form ref={formRef} className="au-step" key={mode} onSubmit={send} noValidate>
                 <h1 id="au-title" className="au-title">{copy.title}</h1>
                 <p className="au-sub">{back === '/admin'
                   ? mode === 'login' ? 'Войдите по коду, чтобы открыть панель' : 'Создайте аккаунт по почте, которой выдана роль модератора'
-                  : back ? copy.backSub : copy.sub}</p>
+                  : proposing ? copy.backSub : copy.sub}</p>
 
                 <div className="au-fields">
                   {mode === 'register' && (
@@ -167,22 +167,17 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
                   )}
                   <Input label="Почта" type="email" value={form.email} onChange={set('email')} error={errors.email}
                     autoComplete="email" inputMode="email" maxLength={254} autoFocus={mode === 'login'}
-                    placeholder="name@mail.ru"
-                    action={
-                      <button type="submit" className="au-go" disabled={busy} aria-label="Получить код">
-                        {busy ? <i className="au-spin" /> : <Arrow />}
-                      </button>
-                    } />
+                    placeholder="name@mail.ru" />
                 </div>
 
                 {errors.email === NO_ACCOUNT && (
                   <p className="au-hint">
-                    <Link to="/register" state={{ email: form.email.trim(), back }}>Зарегистрироваться с этой почтой</Link>
+                    <Link to="/register" state={{ email: form.email.trim(), back, mapSearch }}>Зарегистрироваться с этой почтой</Link>
                   </p>
                 )}
                 {errors.email === TAKEN && (
                   <p className="au-hint">
-                    <Link to="/login" state={{ email: form.email.trim(), back }}>Войти с этой почтой</Link>
+                    <Link to="/login" state={{ email: form.email.trim(), back, mapSearch }}>Войти с этой почтой</Link>
                   </p>
                 )}
 
@@ -196,10 +191,13 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
                 <div className="au-row">
                   <Check checked={remember} onChange={setRemember}>Запомнить меня</Check>
                 </div>
-                {note && <p className="au-error" role="alert">{note}</p>}
+                {note && <p className="pm-error-box" role="alert">{note}</p>}
+                <button type="submit" className="pm-btn au-go" disabled={busy}>
+                  {busy ? 'Отправляем код...' : 'Получить код'}
+                </button>
 
                 <p className="au-alt">
-                  {copy.alt} <Link to={copy.altTo} state={{ email: form.email.trim(), back }}>{copy.altLink}</Link>
+                  {copy.alt} <Link to={copy.altTo} state={{ email: form.email.trim(), back, mapSearch }}>{copy.altLink}</Link>
                 </p>
               </form>
             )}
@@ -207,20 +205,16 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
         </div>
       </main>
 
-      {!mobile && (
-        <aside className="au-art" aria-hidden="true">
-          {ART
-            ? <img src={ART} alt="" />
-            : <div className="au-art-stub"><img src="/logo.svg" alt="" /></div>}
-        </aside>
-      )}
+      <figure className="au-archive">
+        <figcaption>Тобольск с севера <span>С. М. Прокудин-Горский, 1912</span></figcaption>
+      </figure>
     </div>
   )
 }
 
-type InputProps = React.InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; action?: React.ReactNode }
+type InputProps = React.InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }
 
-const Input: React.FC<InputProps> = ({ label, error, action, ...input }) => {
+const Input: React.FC<InputProps> = ({ label, error, ...input }) => {
   const id = React.useId()
   return (
     <div className="au-cell-wrap">
@@ -229,28 +223,31 @@ const Input: React.FC<InputProps> = ({ label, error, action, ...input }) => {
           <span className="au-label">{label}</span>
           <input id={id} {...input} aria-invalid={!!error} aria-describedby={error ? `${id}-e` : undefined} />
         </span>
-        {action}
       </label>
-      {error && <p className="au-error" id={`${id}-e`}>{error}</p>}
+      {error && <p className="pm-field-error" id={`${id}-e`} role="status">{error}</p>}
     </div>
   )
 }
 
 // Одно настоящее поле поверх шести клеток: работают вставка, автоподстановка кода из SMS/почты и стирание.
-const CodeInput: React.FC<{ value: string; bad: boolean; disabled: boolean; onChange: (v: string) => void }> = ({ value, bad, disabled, onChange }) => {
+const CodeInput: React.FC<{ value: string; error?: string; disabled: boolean; onChange: (v: string) => void }> = ({ value, error, disabled, onChange }) => {
   const [focused, setFocused] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
+  const errorId = React.useId()
   useEffect(() => { if (!disabled) ref.current?.focus() }, [disabled])
   const active = Math.min(value.length, CODE_LEN - 1)
   return (
-    <div className={`au-code${bad ? ' bad' : ''}`}>
+    <>
+    <div className={`au-code${error ? ' bad' : ''}`}>
       <input ref={ref} value={value} disabled={disabled} inputMode="numeric" autoComplete="one-time-code"
-        maxLength={CODE_LEN} aria-label="Код из письма" aria-invalid={bad}
+        maxLength={CODE_LEN} aria-label="Код из письма" aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onChange={e => onChange(e.target.value.replace(/\D/g, '').slice(0, CODE_LEN))} />
       {Array.from({ length: CODE_LEN }, (_, i) => (
         <span key={i} className={`au-digit pm-glow${focused && i === active ? ' on' : ''}${value[i] ? ' full' : ''}`}>{value[i]}</span>
       ))}
     </div>
+    {error && <p className="pm-field-error" id={errorId} role="status">{error}</p>}
+    </>
   )
 }

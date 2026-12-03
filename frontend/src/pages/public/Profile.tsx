@@ -303,12 +303,13 @@ export const ProfilePage: React.FC = () => {
               {published.length > 0 && <Timeline works={published} />}
             </section>
 
+            <div className="pf-workspace">
             {owner && inWork > 0 && (
               <div className="pf-strip">
                 <Glyph d={ICON.review} />
                 {inWork} {plural(inWork, 'заявка ждёт', 'заявки ждут', 'заявок ждут')} модератора. Ответ придёт на почту.
                 <div className="pm-grow" />
-                <Link to="/map?propose=1" className="pm-btn pm-pill">Предложить ещё</Link>
+                <Link to="/map?propose=1" className="pm-btn-ghost pm-pill">Предложить ещё</Link>
               </div>
             )}
 
@@ -345,7 +346,7 @@ export const ProfilePage: React.FC = () => {
             {works.length === 0 && (
               <div className="pf-note pm-glass">
                 {owner ? 'Пока ни одного сайта на карте. Предложите событие - и оно появится здесь.' : 'У автора пока нет опубликованных сайтов.'}
-                {owner && <Link to="/map?propose=1" className="pm-btn pm-pill">Предложить событие</Link>}
+                {owner && <Link to="/map?propose=1" className="pm-btn-ghost pm-pill pm-propose-cta">Предложить событие</Link>}
               </div>
             )}
 
@@ -358,6 +359,7 @@ export const ProfilePage: React.FC = () => {
                 })
               }} />
             )}
+            </div>
           </>
         )}
       </main>

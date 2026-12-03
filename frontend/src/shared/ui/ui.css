@@ -2,7 +2,7 @@
   Дизайн-система: общие элементы всех экранов. Токены (--gold, --rim-in и т.д.) задаёт .pm-root в public.css.
   Экран собирается из этих классов; в CSS экрана остаются только размеры и раскладка.
 
-  Кнопки   .pm-btn (золотая), .pm-btn-light (светлая со свечением), .pm-btn-ghost (контур), .pm-btn-text (текст), + .pm-pill, .pm-round, .danger
+  Кнопки   .pm-btn (золотая), .pm-btn-ghost (контур), .pm-btn-text (текст), + .pm-pill, .pm-round, .danger
   Меню     .pm-nav - стеклянная таблетка вокруг пунктов шапки, пункт .pm-nav-item
   Боковое  .pm-menu > .pm-menu-item - иконка и подпись, выбранный .on; под ним одна на меню .pm-menu-pill - стеклянная
            плашка с чертой справа, переезжает от пункта к пункту (позицию ставит JS); группы делит .pm-menu-label
@@ -10,63 +10,39 @@
            горит на :focus-within или с классом .on, с .bad - красный
   Поле     .pm-field - рамка с .pm-glow, внутри голый input, textarea или select; Field.tsx добавляет подпись и ошибку
   Чипы     .pm-chips > button, выбранный .on
-  Загрузка .ui-load - кольцо с галочкой, .ui-loading - строка с кольцом и подписью,
-           .ui-splash - заставка на весь экран с логотипом (Loader.tsx)
+  Загрузка .ui-load - кольцо с галочкой, .ui-loading - строка с кольцом и подписью (Loader.tsx)
 */
 
 /* Кнопки */
-.pm-root .pm-btn, .pm-root .pm-btn-light, .pm-root .pm-btn-ghost, .pm-root .pm-btn-text {
+.pm-root .pm-btn, .pm-root .pm-btn-ghost, .pm-root .pm-btn-text {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 11px 18px; border-radius: 8px; font: 500 15px var(--ui); text-decoration: none; white-space: nowrap;
-  transition: background 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+  transition: background 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out, translate 160ms var(--ease-out);
 }
 .pm-root .pm-btn, .pm-root .pm-card-more { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 18px rgba(0, 0, 20, 0.35); }
-.pm-root .pm-btn { background: var(--gold); color: var(--ink); border: 1px solid var(--gold); }
-.pm-root .pm-btn:hover { background: var(--gold-soft); }
-/* Светлая: бронза слева, крем в середине, золото справа (цвета карты); свет изнутри снизу, кольцо и двухцветный ореол, звёздочки перед текстом. */
-.pm-root .pm-btn-light {
-  --light-bg:
-    radial-gradient(60% 90% at 50% 125%, rgba(255, 246, 225, 0.9), rgba(255, 246, 225, 0) 70%),
-    linear-gradient(90deg, #A8864E 0%, #C7AE7F 24%, #FFF3D6 50%, #D8C9A2 76%, #C7AE7F 100%);
-  --light-ring: rgba(199, 174, 127, 0.28);
-  border: 1px solid rgba(255, 248, 230, 0.55); color: var(--line); background: var(--light-bg);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 246, 222, 0.6),
-    0 0 0 4px var(--light-ring), -14px 0 28px rgba(168, 134, 78, 0.4), 14px 0 28px rgba(199, 174, 127, 0.4);
-  transition: filter 160ms ease-out, box-shadow 200ms ease-out;
-}
-.pm-root .pm-btn-light::before {
-  content: ''; flex: none; width: 16px; height: 16px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2331355C'%3E%3Cpath transform='translate(7 1) scale(0.7)' d='M12 0C12 6.6 17.4 12 24 12C17.4 12 12 17.4 12 24C12 17.4 6.6 12 0 12C6.6 12 12 6.6 12 0Z'/%3E%3Cpath transform='translate(1 14) scale(0.35)' opacity='0.7' d='M12 0C12 6.6 17.4 12 24 12C17.4 12 12 17.4 12 24C12 17.4 6.6 12 0 12C6.6 12 12 6.6 12 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.pm-root .pm-btn-light:hover {
-  filter: brightness(1.06);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 246, 222, 0.6),
-    0 0 0 4px var(--light-ring), -18px 0 40px rgba(168, 134, 78, 0.5), 18px 0 40px rgba(199, 174, 127, 0.5);
-}
-.pm-root .pm-btn-ghost { border: 1px solid var(--gold-line); color: var(--gold-soft); background: rgba(12, 16, 35, 0.45); backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.pm-root .pm-btn { background: var(--gold-gradient); color: var(--ink); border: 1px solid var(--gold); }
+.pm-root .pm-btn:hover { background: var(--gold-gradient-hover); }
+.pm-root :is(.pm-btn, .pm-btn-ghost):active:not(:disabled) { translate: 0 1px; }
+.pm-root .pm-btn-ghost { border: 1px solid var(--gold-line); color: var(--gold-soft); background: var(--glass-bg); box-shadow: var(--glass-edge); }
 .pm-root .pm-btn-ghost:hover { border-color: var(--gold); background: var(--gold-wash); }
 .pm-root .pm-btn-text { color: var(--gold-soft); }
 .pm-root .pm-btn-text:hover { color: var(--gold); }
-.pm-root :is(.pm-btn, .pm-btn-light, .pm-btn-ghost, .pm-btn-text):disabled { opacity: 0.5; cursor: default; }
+.pm-root :is(.pm-btn, .pm-btn-ghost, .pm-btn-text):disabled { opacity: 0.5; cursor: default; }
 .pm-root .pm-pill { border-radius: 999px; padding: 11px 20px; font-size: 14px; }
 .pm-root .pm-pill.on { background: var(--gold-wash); border-color: var(--gold); color: var(--gold); }
-/* Открытая форма: .pm-pill.on не гасит заливку, кольцо ярче. */
-.pm-root .pm-btn-light.on { background: var(--light-bg); border-color: rgba(255, 248, 230, 0.55); color: var(--line); --light-ring: rgba(199, 174, 127, 0.45); }
 /* Меню: стекло со светлой верхней кромкой, пункты - приглушённый текст. */
 .pm-root .pm-nav {
   display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px; border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01) 55%), rgba(12, 16, 35, 0.72);
+  background: var(--glass-bg);
   border: 1px solid; border-color: var(--rim);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: var(--glass-edge), var(--shadow);
+  backdrop-filter: var(--glass-blur);
 }
 .pm-root .pm-nav-item {
-  padding: 11px 14px; font: 400 14px var(--ui); color: var(--text-2); text-decoration: none; white-space: nowrap;
+  padding: 11px 14px; border-radius: 999px; font: 500 14px var(--ui); color: var(--text-2); text-decoration: none; white-space: nowrap;
   transition: color 120ms ease-out;
 }
-.pm-root .pm-nav-item:hover { color: #fff; }
+.pm-root .pm-nav-item:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
 /* Боковое меню: пункт без фона, выбранный - плашка со светом слева и светлой чертой у правого края. */
 .pm-menu-label { padding: 18px 14px 8px; font: 400 13px/18px var(--ui); color: var(--dim); }
 .pm-root .pm-menu-item {
@@ -82,7 +58,7 @@
 .pm-menu-pill {
   position: absolute; top: 0; left: 0; pointer-events: none;
   border-radius: 14px; border: 1px solid var(--rim);
-  transition: translate 420ms cubic-bezier(0.2, 0.8, 0.2, 1), width 420ms cubic-bezier(0.2, 0.8, 0.2, 1), height 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: translate 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
   background:
     radial-gradient(80% 140% at 0% 0%, rgba(129, 148, 174, 0.16), transparent 70%),
     linear-gradient(90deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.08)),
@@ -96,7 +72,7 @@
 .pm-root .pm-round { width: 48px; height: 48px; padding: 0; border-radius: 999px; font-size: 16px; flex: none; }
 .pm-root .pm-link { color: var(--gold-soft); font: 400 13px var(--ui); white-space: nowrap; }
 /* Необратимое действие: удалить, отклонить. */
-.pm-root .pm-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.pm-root .pm-btn.danger { background: var(--danger); border-color: var(--danger); color: var(--ink); }
 .pm-root .pm-btn.danger:hover { background: #D07E71; }
 .pm-root :is(.pm-btn-ghost, .pm-btn-text).danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
 .pm-root :is(.pm-btn-ghost, .pm-btn-text).danger:hover { color: #E08A7D; }
@@ -117,7 +93,7 @@
 }
 .pm-root .pm-check.bad input { border-color: color-mix(in srgb, var(--danger) 70%, transparent); }
 .pm-root .pm-check a { color: var(--gold-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gold-line); }
-.pm-check ~ .pm-field-error { margin-top: 6px; padding-left: 30px; }
+.pm-root .pm-check ~ .pm-field-error { margin-top: 6px; }
 .pm-root .pm-check a:hover { color: var(--gold); text-decoration-color: var(--gold); }
 
 /* Рамка поля. Стоит до свечения: рамку при наведении и фокусе задаёт .pm-glow. */
@@ -145,9 +121,8 @@
 .pm-root .pm-glow:is(:focus-within, .on) { border-color: var(--gold-line); }
 .pm-glow:is(:focus-within, .on)::before, .pm-glow:is(:focus-within, .on)::after { opacity: 1; }
 .pm-glow:is(:focus-within, .on)::after { left: 12%; right: 12%; }
-.pm-glow :is(input, textarea)::placeholder { transition: opacity 200ms ease-out, transform 200ms ease-out; }
-.pm-glow:focus-within :is(input, textarea)::placeholder { opacity: 0.55; transform: translateX(4px); }
-.pm-root .pm-glow.bad, .pm-root .pm-glow.bad:hover { border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
+.pm-root .pm-glow.bad { border-color: color-mix(in srgb, var(--danger) 38%, var(--line)); }
+.pm-root .pm-glow.bad:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--danger) 68%, var(--line)); }
 .pm-glow.bad::before { background: radial-gradient(60% 120% at 50% 120%, color-mix(in srgb, var(--danger) 18%, transparent), transparent 70%); }
 .pm-glow.bad::after { background: linear-gradient(90deg, transparent, var(--danger) 50%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--danger) 50%, transparent); }
 
@@ -158,7 +133,7 @@
   flex: 1; width: 100%; min-width: 0; margin: 0; padding: 12px 0; border: 0; outline: none; background: none;
   color: #fff; caret-color: var(--gold-soft); font: 400 15px/22px var(--ui);
 }
-.pm-root .pm-field :is(input, textarea)::placeholder { color: rgba(129, 148, 174, 0.6); opacity: 1; }
+.pm-root .pm-field :is(input, textarea)::placeholder { color: var(--dim); opacity: 1; }
 .pm-root .pm-field :is(input, textarea, select):focus-visible { outline: none; }
 .pm-root .pm-field input:-webkit-autofill { -webkit-text-fill-color: #fff; transition: background-color 9999s; }
 .pm-root .pm-field input::-webkit-search-cancel-button { filter: invert(0.6); }
@@ -210,8 +185,20 @@
 
 /* Подпись и ошибка поля (Field.tsx) */
 .pm-form-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.pm-label { font: 500 12px/16px var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.pm-field-error { margin: 0; color: var(--danger); font: 400 13px/18px var(--ui); }
+.pm-label { font: 600 12px/16px var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pm-root :is(.pm-field-error, .pm-error-box) {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0;
+  color: #f0c8c0; font: 400 14px/20px var(--ui); overflow-wrap: anywhere;
+  animation: pm-in 200ms var(--ease-out) backwards;
+}
+.pm-root :is(.pm-field-error, .pm-error-box)::before {
+  content: ''; flex: none; width: 16px; height: 16px; margin-top: 2px; background: var(--danger);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M8 5v3.3m0 2.2v.1'/%3E%3C/svg%3E") center / contain;
+}
+.pm-root .pm-error-box {
+  padding: 12px; border: 1px solid rgba(236, 150, 138, 0.25); border-radius: 12px;
+  background: rgba(236, 150, 138, 0.09);
+}
 
 /* Чипы */
 .pm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -220,7 +207,8 @@
   background: rgba(255, 255, 255, 0.04); border: 1px solid; border-color: var(--rim-in); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: border-color 160ms ease-out, background 160ms ease-out, color 160ms ease-out;
 }
-.pm-root .pm-chips > .on, .pm-root .pm-chips button:hover { border-color: var(--gold); background: var(--gold-wash); color: var(--gold); }
+.pm-root .pm-chips button:hover { border-color: var(--gold-line); color: var(--gold-soft); }
+.pm-root .pm-chips > .on { border-color: var(--gold); background: var(--gold-wash); color: var(--gold-soft); }
 /* iOS приближает страницу при фокусе на поле со шрифтом меньше 16px. */
 .pm-root.mobile .pm-field :is(input, textarea, select) { font-size: 16px; }
 
@@ -244,47 +232,14 @@
 .ui-loading.done { animation: pm-fade-out 280ms ease-in 720ms forwards; }
 .ui-loading.done span { color: #8FC7A0; }
 
-/* Заставка. --since - сколько она уже идёт (Loader.tsx): смена элемента не перезапускает появление. */
-.ui-splash {
-  z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px;
-  background: radial-gradient(60% 50% at 50% 45%, rgba(199, 174, 127, 0.08), transparent 70%), var(--sea);
-}
-/* Свечение первым в списке: пока идёт появление, его filter перекрывает свечение. */
-.ui-splash-brand { display: flex; flex-direction: column; align-items: center; gap: 24px; }
-.ui-splash-logo { height: 132px; animation: ui-splash-glow 2.8s ease-in-out infinite, ui-splash-logo 1100ms var(--since) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-.ui-splash-name {
-  font: 500 15px var(--ui); letter-spacing: 0.22em; text-transform: uppercase; text-align: center; color: var(--gold-soft);
-  animation: pm-in 700ms calc(var(--since) + 450ms) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-.ui-splash-line {
-  display: flex; align-items: center; gap: 12px; min-height: 24px; font: 400 15px/24px var(--ui); color: var(--text-2);
-  animation: pm-fade 600ms calc(var(--since) + 800ms) ease-out backwards;
-}
-.ui-splash-line span { animation: pm-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.ui-splash.done .ui-splash-line span { color: #8FC7A0; }
-/* Отмена нужна только на долгой загрузке. */
-.ui-splash-cancel { position: absolute; bottom: 32px; animation: pm-fade 400ms 6s ease-out backwards; }
-/* Итог, SPLASH_DONE_MS = 1500: галочка рисуется до ~750ms, строка гаснет, логотип с названием наезжают и растворяются, фон уходит последним. */
-.ui-splash.done { animation: pm-fade-out 350ms ease-in 1150ms forwards; pointer-events: none; }
-.ui-splash.done .ui-splash-line { animation: pm-fade-out 250ms ease-in 750ms forwards; }
-.ui-splash.done .ui-splash-brand { animation: ui-splash-zoom 680ms cubic-bezier(0.45, 0, 0.7, 0.55) 820ms forwards; }
-.ui-splash.done .ui-splash-cancel { visibility: hidden; }
-@keyframes ui-splash-logo { from { opacity: 0; transform: scale(0.88); filter: blur(10px); } }
-@keyframes ui-splash-zoom { 55% { opacity: 1; } to { opacity: 0; transform: scale(2.4); filter: blur(6px); } }
-@keyframes ui-splash-glow { 50% { filter: drop-shadow(0 0 22px rgba(199, 174, 127, 0.45)); } }
-@media (max-width: 600px) {
-  .ui-splash-logo { height: 104px; }
-  .ui-splash-name { font-size: 13px; letter-spacing: 0.16em; }
-  .ui-splash-line { font-size: 14px; }
-}
-
 /* Уведомление о cookie (CookieNotice.tsx): .pm-root здесь только ради токенов, поэтому свои размеры вместо inset: 0. */
 .pm-root.pm-cookie {
   inset: auto 16px 16px; z-index: 50; margin: 0 auto; max-width: 620px; overflow: visible;
-  display: flex; align-items: center; gap: 18px; padding: 14px 14px 14px 20px; border-radius: 18px; background: var(--glass);
+  display: flex; align-items: center; gap: 18px; padding: 14px 14px 14px 20px; border-radius: 18px; background: var(--glass-dense);
 }
 .pm-cookie p { margin: 0; font: 400 13px/20px var(--ui); color: var(--text-2); }
 .pm-cookie a { color: var(--gold-soft); text-decoration: underline; text-decoration-color: var(--gold-line); text-underline-offset: 3px; }
-@media (max-width: 560px) {
-  .pm-root.pm-cookie { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
+@media (max-width: 640px) {
+  .pm-root.pm-cookie { gap: 10px; padding: 10px 12px; }
+  .pm-root.pm-cookie .pm-pill { padding: 8px 12px; min-height: 40px; }
 }

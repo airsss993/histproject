@@ -1,12 +1,12 @@
 /* Панель модерации. Токены и кнопки - из public.css (.pm-root). */
 .pm-root.mod-page {
   display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden;
-  background: radial-gradient(60% 40% at 20% -10%, rgba(129, 148, 174, 0.12), transparent 70%), var(--ink);
+  background: var(--atlas-bg);
 }
 .mod-top {
   position: sticky; top: 0; z-index: 5; flex: none; display: flex; align-items: center; gap: 24px;
   height: 76px; padding: 0 28px; border-bottom: 1px solid var(--line-soft);
-  background: rgba(1, 0, 17, 0.82); backdrop-filter: blur(16px);
+  background: var(--glass-dense); backdrop-filter: var(--glass-blur);
 }
 .mod-tabs { display: flex; gap: 4px; }
 .pm-root .mod-tabs button { padding: 8px 14px; border-radius: 999px; color: var(--muted); transition: color 160ms, background 160ms; }
@@ -19,7 +19,7 @@
 .mod-side {
   flex: none; width: 288px; display: flex; flex-direction: column; padding: 28px 20px 20px; overflow-y: auto;
   border-right: 1px solid var(--line-soft);
-  background: radial-gradient(120% 50% at 0% 0%, rgba(129, 148, 174, 0.16), transparent 70%), rgba(6, 8, 24, 0.7);
+  background: var(--glass-dense); box-shadow: var(--glass-edge);
 }
 .mod-side-brand, .mod-side-hello { padding: 0 6px 24px; margin-bottom: 20px; border-bottom: 1px solid var(--line-soft); }
 .mod-side-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -47,14 +47,13 @@
 
 .mod-card {
   border-radius: 20px; padding: 24px; border: 1px solid; border-color: var(--rim);
-  background: linear-gradient(180deg, rgba(129, 148, 174, 0.07), rgba(129, 148, 174, 0.015) 50%), rgba(12, 16, 35, 0.6);
-  box-shadow: 0 20px 60px rgba(0, 0, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: var(--glass-dense);
+  box-shadow: var(--glass-edge), 0 12px 32px rgba(3, 8, 22, 0.3);
 }
 .mod-title { font: 400 26px/34px var(--display); overflow-wrap: anywhere; }
 .mod-page h3 { margin: 0; font: 400 18px/26px var(--display); }
 .mod-dim { color: var(--dim); font: 400 13px/20px var(--ui); }
 .ui-loading.mod-dim { padding: 48px 0; }
-.mod-error { margin: 0; color: var(--danger); font: 400 13px/18px var(--ui); }
 .mod-note { margin: 0; color: #8FC79B; font: 400 13px/18px var(--ui); }
 .mod-empty { padding: 40px 0; text-align: center; }
 .mod-stale { opacity: 0.55; transition: opacity 160ms; }
@@ -180,9 +179,9 @@
 .mod-top .pm-logo-text { white-space: nowrap; }
 .mod-page.mobile .mod-top { height: 64px; padding: 0 16px; gap: 12px; }
 /* backdrop-filter делает шапку контейнером для fixed-потомков: нижние вкладки прилипли бы к ней. */
-.mod-page.mobile .mod-top { backdrop-filter: none; background: rgba(1, 0, 17, 0.96); }
+.mod-page.mobile .mod-top { backdrop-filter: none; background: var(--glass-dense); }
 .mod-page.mobile .mod-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; justify-content: space-around; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-  background: rgba(1, 0, 17, 0.92); border-top: 1px solid var(--line-soft); backdrop-filter: blur(16px); }
+  background: var(--glass-dense); border-top: 1px solid var(--line-soft); backdrop-filter: var(--glass-blur); }
 .pm-root.mod-page.mobile .mod-tabs button { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; font: 400 11px/14px var(--ui); }
 .mod-page.mobile .mod-tabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mod-tabs svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -286,4 +285,19 @@
   .mod-chart-plot { height: 180px; }
   .mod-kpi { padding: 14px 12px; }
   .mod-kpi-value b { font-size: 22px; line-height: 28px; }
+}
+
+.mod-page.pm-root { background: linear-gradient(110deg,#172c23f5,#1e352ce8),url('/atlas/terrain/2/2/1.webp') center / cover; }
+.mod-side, .mod-card { backdrop-filter: var(--glass-blur); }
+.mod-card { border-radius: 24px; }
+.mod-row { background-color: rgb(34 54 43 / 60%); }
+
+.mod-queue-title { font: 400 clamp(30px,3.8vw,52px)/1.1 var(--display); letter-spacing: -.04em; }
+@media (min-width: 1100px) {
+  .pm-root.mod-shell { padding: 16px; gap: 14px; }
+  .mod-shell .mod-side { width: 220px; border: 1px solid; border-color: var(--rim); border-radius: 22px; }
+  .mod-shell .mod-side-brand { flex-wrap: wrap; }
+  .mod-shell .mod-side-brand .mod-side-back { display: none; }
+  .mod-main { padding: 18px; }
+  .mod-split { grid-template-columns: minmax(290px,.85fr) minmax(0,1.15fr); }
 }
