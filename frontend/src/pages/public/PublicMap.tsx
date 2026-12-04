@@ -351,7 +351,6 @@ export const PublicMap: React.FC = () => {
         )}</Presence>
 
         <div className={`pm-search-wrap${layer === 'filters' ? ' pm-muted' : ''}`}>
-          {!showCard && layer === 'none' && <h1 className="atlas-map-title">Исторический атлас</h1>}
           <div className="pm-search pm-glass pm-glow" role="search">
             <NavIcon d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M15 15l6 6" />
             <input ref={searchRef} value={q} maxLength={100} placeholder="Найти событие" aria-label="Найти событие"

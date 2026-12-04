@@ -569,7 +569,6 @@
 .pm-popup-title { line-height: 1.25; }
 .pm-popup-meta { margin-top: 3px; }
 .atlas-region { font: 500 14px var(--ui); letter-spacing: .08em; fill: #fffafa; paint-order: stroke; stroke: #345241; stroke-width: 3px; pointer-events: none; }
-.atlas-map-title { color: white; font: 400 clamp(36px,4vw,62px)/1 var(--display); letter-spacing: -.05em; text-shadow: 0 2px 18px #15251f; }
 .pm-atlas > .pm-map::before { background: linear-gradient(170deg, #17271f99 3%, transparent 42%, transparent 65%, #17271f88); }
 .atlas-shelf { position: absolute; left: 28px; bottom: 30px; width: min(840px,calc(100% - 150px)); color: #fff; }
 .atlas-shelf-head { display: flex; align-items: baseline; gap: 20px; margin-bottom: 12px; text-shadow: 0 1px 8px #17281d; }
@@ -595,13 +594,11 @@
   .pm-atlas .pm-legend { position: static; align-self: flex-start; flex-wrap: wrap; gap: 12px; padding: 7px 13px; }
   .pm-legend span { font-size: 11px; gap: 5px; }
   .pm-legend i { width: 7px; height: 7px; }
-  .atlas-map-title { width: max-content; max-width: 62vw; }
 }
 @media (max-width: 640px) {
   .pm-atlas .pm-map-header { padding-top: 6px; gap: 5px; }
   .pm-atlas .pm-logo { padding: 3px 8px 3px 3px; gap: 4px; }
   .pm-atlas .pm-logo-mark { height: 30px; }
-  .atlas-map-title { font-size: 35px; margin-bottom: 4px !important; }
   .atlas-region { font-size: 10px; }
 }
 @media (max-height: 590px) { .atlas-shelf { display: none; } }
@@ -660,7 +657,6 @@
 .pm-atlas .pm-logo { min-height: 48px; gap: 9px; padding: 4px 17px 4px 10px; }
 .pm-atlas .pm-logo-mark { width: 28px; height: 38px; }
 .pm-atlas .pm-logo-text { white-space: nowrap; }
-.pm-atlas .atlas-map-title { letter-spacing: -.025em; }
 .pm-atlas .pm-nav { gap: 4px; padding: 3px; }
 .pm-atlas .pm-nav :is(.pm-nav-item,.pm-propose-cta,.pm-login,.pm-user) {
   display: inline-flex; align-items: center; justify-content: center;
