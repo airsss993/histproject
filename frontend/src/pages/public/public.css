@@ -693,12 +693,12 @@
   --cta-edge: linear-gradient(118deg,#c1d7bc,#677d6b 34%,#f2b865 72%,#ffe4ae);
   --propose-bg:
     radial-gradient(60% 90% at 50% 125%, #fff9e2e6, #fff9e200 70%),
-    linear-gradient(90deg, #a5b89d 0%, #d2d9bf 24%, #fff6dd 50%, #ead6a4 76%, #d8b671 100%);
+    linear-gradient(90deg, #d6c29a 0%, #e8dbb8 24%, #fff6dd 50%, #f2dfb3 76%, #e2bd78 100%);
   --propose-ink: #26362d;
   --propose-font: 600 14px/1.2 var(--ui);
   --propose-rim: #fff8e6a8;
-  --propose-ring: #ced9b047;
-  --propose-glow-left: #a3bc8d66;
+  --propose-ring: #e7cd9547;
+  --propose-glow-left: #bea06c66;
   --propose-glow-right: #e7bd7666;
   --cta-light:
     radial-gradient(ellipse at 45% 120%, #fff1ce, transparent 58%) padding-box,
