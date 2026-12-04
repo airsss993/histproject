@@ -697,9 +697,9 @@
   --propose-ink: #26362d;
   --propose-font: 600 14px/1.2 var(--ui);
   --propose-rim: #fff8e6a8;
-  --propose-ring: #e7cd9547;
-  --propose-glow-left: #bea06c66;
-  --propose-glow-right: #e7bd7666;
+  --propose-ring: #ffe3a75c;
+  --propose-glow-left: #d3a35494;
+  --propose-glow-right: #ffce7bab;
   --cta-light:
     radial-gradient(ellipse at 45% 120%, #fff1ce, transparent 58%) padding-box,
     linear-gradient(110deg, #efa94d, #ffdb95 52%, #ffbf68) padding-box,
@@ -731,9 +731,10 @@ html body .pm-root .pm-btn.pm-about-open {
 html body .pm-root .pm-btn-ghost.pm-propose-cta {
   --cta-fill: var(--propose-bg);
   --cta-ink: var(--propose-ink);
-  --cta-inner: inset 0 1px 0 #ffffff8c, inset 0 -1px 0 #fff6de99;
-  --cta-shadow: var(--cta-inner), 0 0 0 4px var(--propose-ring), -14px 0 28px var(--propose-glow-left), 14px 0 28px var(--propose-glow-right);
-  --cta-hover-shadow: var(--cta-inner), 0 0 0 4px var(--propose-ring), -18px 0 40px var(--propose-glow-left), 18px 0 40px var(--propose-glow-right);
+  --cta-inner: inset 0 1px 0 #ffffffa6, inset 0 -1px 0 #fff6dee6, inset 0 -5px 12px -6px #fff3cee6;
+  --cta-halo: 0 0 0 4px var(--propose-ring), 0 0 16px 3px var(--propose-ring);
+  --cta-shadow: var(--cta-inner), var(--cta-halo), -14px 0 34px 2px var(--propose-glow-left), 14px 0 34px 2px var(--propose-glow-right);
+  --cta-hover-shadow: var(--cta-inner), var(--cta-halo), -18px 0 42px 5px var(--propose-glow-left), 18px 0 42px 5px var(--propose-glow-right);
   border-color: var(--propose-rim);
   gap: 8px;
   padding-inline: 20px;
@@ -823,9 +824,9 @@ html body .pm-bottombar .pm-btn-ghost.pm-map-propose { min-height: 48px; }
   --propose-ink: #31355c;
   --propose-font: 400 14px/1.2 var(--display);
   --propose-rim: #fff8e68c;
-  --propose-ring: #c7ae7f47;
-  --propose-glow-left: #a8864e66;
-  --propose-glow-right: #c7ae7f66;
+  --propose-ring: #f3cb7c66;
+  --propose-glow-left: #d5a258a8;
+  --propose-glow-right: #ffcf82b8;
 }
 :where(html[data-atlas-theme="globe"]) .pm-root {
   --gold: #b6d6f5;
