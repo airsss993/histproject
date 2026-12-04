@@ -691,11 +691,15 @@
 
 .pm-root {
   --cta-edge: linear-gradient(118deg,#c1d7bc,#677d6b 34%,#f2b865 72%,#ffe4ae);
-  --cta-dark:
-    radial-gradient(ellipse at 75% 124%, #f2b45690, transparent 53%) padding-box,
-    radial-gradient(ellipse at 12% -40%, #90b398b8, transparent 62%) padding-box,
-    linear-gradient(115deg, #263e35, #25382d 55%, #463b2b) padding-box,
-    var(--cta-edge) border-box;
+  --propose-bg:
+    radial-gradient(60% 90% at 50% 125%, #fff9e2e6, #fff9e200 70%),
+    linear-gradient(90deg, #a5b89d 0%, #d2d9bf 24%, #fff6dd 50%, #ead6a4 76%, #d8b671 100%);
+  --propose-ink: #26362d;
+  --propose-font: 600 14px/1.2 var(--ui);
+  --propose-rim: #fff8e6a8;
+  --propose-ring: #ced9b047;
+  --propose-glow-left: #a3bc8d66;
+  --propose-glow-right: #e7bd7666;
   --cta-light:
     radial-gradient(ellipse at 45% 120%, #fff1ce, transparent 58%) padding-box,
     linear-gradient(110deg, #efa94d, #ffdb95 52%, #ffbf68) padding-box,
@@ -710,34 +714,47 @@ html body .pm-root :is(.pm-btn-ghost.pm-propose-cta, .pm-btn.pm-about-open) {
   padding: 8px 18px;
   border: 1px solid transparent;
   border-radius: 999px;
-  color: #fffaf1;
-  --cta-fill: var(--cta-dark);
+  color: var(--cta-ink);
   background: var(--cta-fill);
-  box-shadow: inset 0 1px 5px #ffffff18, 0 3px 12px #01001140;
+  box-shadow: var(--cta-shadow);
   font-weight: 600;
   transition: box-shadow 150ms ease, filter 150ms ease, translate 150ms ease;
 }
 html body .pm-root .pm-btn.pm-about-open {
   min-height: 48px;
   padding-inline: 22px;
-  color: #191c2b;
+  --cta-ink: #191c2b;
   --cta-fill: var(--cta-light);
+  --cta-shadow: inset 0 1px 5px #ffffff18, 0 3px 12px #01001140;
+  --cta-hover-shadow: inset 0 1px 7px #ffffff24, 0 2px 12px #c7ae7f25;
 }
-html body .pm-root .pm-btn-ghost.pm-propose-cta::after {
+html body .pm-root .pm-btn-ghost.pm-propose-cta {
+  --cta-fill: var(--propose-bg);
+  --cta-ink: var(--propose-ink);
+  --cta-inner: inset 0 1px 0 #ffffff8c, inset 0 -1px 0 #fff6de99;
+  --cta-shadow: var(--cta-inner), 0 0 0 4px var(--propose-ring), -14px 0 28px var(--propose-glow-left), 14px 0 28px var(--propose-glow-right);
+  --cta-hover-shadow: var(--cta-inner), 0 0 0 4px var(--propose-ring), -18px 0 40px var(--propose-glow-left), 18px 0 40px var(--propose-glow-right);
+  border-color: var(--propose-rim);
+  gap: 8px;
+  padding-inline: 20px;
+  font: var(--propose-font);
+}
+html body .pm-root .pm-btn-ghost.pm-propose-cta::before {
   content: '';
-  width: 13px;
-  height: 13px;
   flex: none;
-  background: linear-gradient(currentColor,currentColor) center / 12px 2px no-repeat,
-              linear-gradient(currentColor,currentColor) center / 2px 12px no-repeat;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2331355C'%3E%3Cpath transform='translate(7 1) scale(0.7)' d='M12 0C12 6.6 17.4 12 24 12C17.4 12 12 17.4 12 24C12 17.4 6.6 12 0 12C6.6 12 12 6.6 12 0Z'/%3E%3Cpath transform='translate(1 14) scale(0.35)' opacity='0.7' d='M12 0C12 6.6 17.4 12 24 12C17.4 12 12 17.4 12 24C12 17.4 6.6 12 0 12C6.6 12 12 6.6 12 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 html body .pm-root :is(.pm-btn-ghost.pm-propose-cta, .pm-btn.pm-about-open):is(:hover, :active, :focus-visible) {
+  color: var(--cta-ink);
   background: var(--cta-fill);
 }
 @media (hover: hover) {
   html body .pm-root :is(.pm-btn-ghost.pm-propose-cta, .pm-btn.pm-about-open):hover {
     filter: brightness(1.06);
-    box-shadow: inset 0 1px 7px #ffffff24, 0 2px 12px #c7ae7f25;
+    box-shadow: var(--cta-hover-shadow);
   }
 }
 html body .pm-root :is(.pm-btn-ghost.pm-propose-cta, .pm-btn.pm-about-open):active {
@@ -747,7 +764,7 @@ html body .pm-root :is(.pm-btn-ghost.pm-propose-cta, .pm-btn.pm-about-open):acti
 html body .pm-root :is(.pm-btn-ghost.pm-propose-cta, .pm-btn.pm-about-open):focus-visible {
   outline: 2px solid #f6e8cd;
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px #101629;
+  box-shadow: 0 0 0 3px #101629, var(--cta-shadow);
 }
 html body .pm-bottombar .pm-btn-ghost.pm-map-propose { min-height: 48px; }
 @media (prefers-reduced-motion: reduce) {
@@ -800,7 +817,15 @@ html body .pm-bottombar .pm-btn-ghost.pm-map-propose { min-height: 48px; }
   --dim: #9caac3;
   --text-2: #d6e0ef;
   --cta-edge: linear-gradient(118deg, #adbad9, #575f80 34%, #bca577 72%, #f0dbaf);
-  --cta-dark: linear-gradient(115deg, #283657, #1b233d 62%, #3b342e) padding-box, var(--cta-edge) border-box;
+  --propose-bg:
+    radial-gradient(60% 90% at 50% 125%, #fff6e1e6, #fff6e100 70%),
+    linear-gradient(90deg, #a8864e 0%, #c7ae7f 24%, #fff3d6 50%, #d8c9a2 76%, #c7ae7f 100%);
+  --propose-ink: #31355c;
+  --propose-font: 400 14px/1.2 var(--display);
+  --propose-rim: #fff8e68c;
+  --propose-ring: #c7ae7f47;
+  --propose-glow-left: #a8864e66;
+  --propose-glow-right: #c7ae7f66;
 }
 :where(html[data-atlas-theme="globe"]) .pm-root {
   --gold: #b6d6f5;
