@@ -233,5 +233,5 @@
 .pp-page.mobile .pp-upload-file { gap: 18px; }
 .pp-page.mobile .pp-file-name { font-size: 17px; line-height: 24px; }
 
-.pm-root.pp-page { background: rgb(12 27 19 / 38%); --field: #1d3127; }
+.pm-root.pp-page { background: color-mix(in srgb, var(--page-chrome) 45%, transparent); --field: var(--page-chrome); }
 .pp-card { background: var(--glass-bg); }

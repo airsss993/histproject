@@ -205,8 +205,8 @@
   .pf-page .pf-settings-link { margin-left: 0; }
 }
 
-.pf-page .pf-header { background: #192b22; }
-.pf-page .pf-hero { background: linear-gradient(105deg, #1d3329fc 24%, #24392edb), url('/atlas/perm.webp') center / cover; }
+.pf-page .pf-header { background: var(--page-chrome); }
+.pf-page .pf-hero { background: linear-gradient(105deg, var(--page-chrome) 24%, color-mix(in srgb, var(--page-surface) 86%, transparent)), url('/atlas/perm.webp') center / cover; }
 
 .pf-workspace { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 @media (min-width: 1024px) {

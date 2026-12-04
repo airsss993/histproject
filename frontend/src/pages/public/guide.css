@@ -157,4 +157,4 @@
   .pm-guide-hero { animation: none; }
 }
 
-.pm-guide .pm-guide-hero { background: linear-gradient(90deg, #182d24f7, #20392cc9 58%, #1a2e2466),url('/atlas/lizhma.webp') center / cover; }
+.pm-guide .pm-guide-hero { background: linear-gradient(90deg, var(--page-chrome), color-mix(in srgb, var(--page-surface) 79%, transparent) 58%, color-mix(in srgb, var(--page-chrome) 40%, transparent)),url('/atlas/lizhma.webp') center / cover; }

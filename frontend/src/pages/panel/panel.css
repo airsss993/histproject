@@ -287,10 +287,10 @@
   .mod-kpi-value b { font-size: 22px; line-height: 28px; }
 }
 
-.mod-page.pm-root { background: linear-gradient(110deg,#172c23f5,#1e352ce8),url('/atlas/terrain/2/2/1.webp') center / cover; }
+.mod-page.pm-root { background: linear-gradient(110deg,var(--page-chrome),color-mix(in srgb, var(--page-surface) 91%, transparent)),url('/atlas/terrain/2/2/1.webp') center / cover; }
 .mod-side, .mod-card { backdrop-filter: var(--glass-blur); }
 .mod-card { border-radius: 24px; }
-.mod-row { background-color: rgb(34 54 43 / 60%); }
+.mod-row { background-color: color-mix(in srgb, var(--page-surface) 60%, transparent); }
 
 .mod-queue-title { font: 400 clamp(30px,3.8vw,52px)/1.1 var(--display); letter-spacing: -.04em; }
 @media (min-width: 1100px) {

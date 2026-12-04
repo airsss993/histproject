@@ -111,8 +111,8 @@
 .au-card { border: 1px solid; border-color: var(--rim); }
 .au-card::after { opacity: .36; }
 
-.pm-root.au-page { display: block; isolation: isolate; background: #284036; }
-.au-archive { position: fixed; z-index: -1; inset: 0; margin: 0; background: linear-gradient(90deg,#10251db8,transparent 65%),url('/atlas/tobolsk.webp') center 55% / cover; }
+.pm-root.au-page { display: block; isolation: isolate; background: var(--page-surface); }
+.au-archive { position: fixed; z-index: -1; inset: 0; margin: 0; background: linear-gradient(90deg,color-mix(in srgb, var(--page-chrome) 78%, transparent),transparent 65%),url('/atlas/tobolsk.webp') center 55% / cover; }
 .au-archive figcaption { position: absolute; right: 32px; bottom: 30px; border: 1px solid; border-color: var(--rim); border-radius: 16px; padding: 15px 20px; background: var(--glass-bg); backdrop-filter: var(--glass-blur); font: 24px var(--display); }
 .au-archive figcaption span { display: block; font: 13px var(--ui); margin-top: 4px; }
 .au-page .au-side { background: none; }

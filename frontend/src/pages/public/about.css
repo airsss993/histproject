@@ -227,9 +227,9 @@
   }
 }
 
-.pm-about .pm-about-header { background: #192b22; border-bottom: 1px solid var(--line-soft); }
-.pm-about .pm-about-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; background: #243b31; }
-.pm-about-hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #15291fee, #21322972 76%), url('/atlas/tobolsk.webp') center 53% / cover; }
+.pm-about .pm-about-header { background: var(--page-chrome); border-bottom: 1px solid var(--line-soft); }
+.pm-about .pm-about-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; background: var(--page-surface); }
+.pm-about-hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--page-chrome) 93%, transparent), color-mix(in srgb, var(--page-surface) 45%, transparent) 76%), url('/atlas/tobolsk.webp') center 53% / cover; }
 .pm-about .pm-about-hero-lead { padding: clamp(24px,4vw,64px); }
 .pm-about .pm-about-hero-map { margin: clamp(16px,3vw,40px); border-radius: 18px; min-height: clamp(280px,32vw,460px); }
 @media (max-width: 640px) { .pm-about .pm-about-hero-map { margin-top: 0; min-height: 210px; } }

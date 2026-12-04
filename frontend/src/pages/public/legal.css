@@ -32,5 +32,5 @@
   .pm-legal-table td::before { content: attr(data-label); display: block; font: 500 11px/16px var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 }
 
-.pm-legal .pm-guide-hero { background: #f5f4e9; color: #23392b; }
-.pm-legal .pm-guide-hero :is(p, span) { color: #415646; }
+.pm-legal .pm-guide-hero { background: var(--page-paper); color: var(--page-paper-ink); }
+.pm-legal .pm-guide-hero :is(p, span) { color: color-mix(in srgb, var(--page-paper-ink) 85%, var(--page-paper)); }
