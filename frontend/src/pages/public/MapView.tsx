@@ -3,9 +3,9 @@ import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import type { FeatureCollection, Position } from 'geojson'
 import { TYPE_LABEL, yearOf, type EventType, type HistEvent } from './api.ts'
 import { LEAVE_MS, Presence } from './presence.tsx'
+import { loadRussia, type BBox } from './regions.ts'
 
 // maplibre-gl 6 не находит свой воркер внутри бандла Vite: URL отдаём явно.
 maplibregl.setWorkerUrl(workerUrl)
@@ -53,64 +53,61 @@ const OMF = 'https://tiles.openfreemap.org'
 const NAME: ExpressionSpecification = ['coalesce', ['get', 'name:ru'], ['get', 'name']]
 const HALO = { 'text-halo-color': INK, 'text-halo-width': 1.2 }
 const LABEL_LAYERS = ['country-label', 'city-label', 'village-label']
-const style = (sea: string): StyleSpecification => ({
-  version: 8,
-  glyphs: `${OMF}/fonts/{fontstack}/{range}.pbf`,
-  sources: {
-    relief: {
-      type: 'raster', tiles: [location.origin + '/atlas/terrain/{z}/{x}/{y}.webp'],
-      tileSize: 1024, maxzoom: 2, attribution: 'Natural Earth',
-    },
-    omf: {
-      type: 'vector', url: `${OMF}/planet`,
-      attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    },
-  },
-  layers: [
-    { id: 'land', type: 'background', paint: { 'background-color': '#0C1023' } },
-    { id: 'relief', type: 'raster', source: 'relief', paint: {
-      'raster-opacity': 1, 'raster-brightness-max': 0.72, 'raster-saturation': -0.3, 'raster-contrast': 0.1,
-    } },
-    { id: 'water', type: 'fill', source: 'omf', 'source-layer': 'water', paint: { 'fill-color': sea, 'fill-opacity': 0.38 } },
-    { id: 'roads', type: 'line', source: 'omf', 'source-layer': 'transportation', minzoom: 6,
-      filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]],
-      paint: { 'line-color': '#262B44', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 12, 2] } },
-    { id: 'borders', type: 'line', source: 'omf', 'source-layer': 'boundary',
-      filter: ['all', ['==', ['get', 'admin_level'], 2], ['==', ['get', 'maritime'], 0], ['==', ['get', 'disputed'], 0]],
-      paint: { 'line-color': '#d6d5bd', 'line-width': 0.8 } },
-    { id: 'country-label', type: 'symbol', source: 'omf', 'source-layer': 'place', filter: ['==', ['get', 'class'], 'country'],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-transform': 'uppercase', 'text-letter-spacing': 0.14 },
-      paint: { 'text-color': '#e5e6da', ...HALO } },
-    { id: 'city-label', type: 'symbol', source: 'omf', 'source-layer': 'place', minzoom: 4,
-      filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 10, 14] },
-      paint: { 'text-color': '#f4f3e7', ...HALO } },
-    { id: 'village-label', type: 'symbol', source: 'omf', 'source-layer': 'place', minzoom: 9,
-      filter: ['in', ['get', 'class'], ['literal', ['village', 'hamlet']]],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 11 },
-      paint: { 'text-color': '#e5e6da', ...HALO } },
-  ],
+const SKY: NonNullable<StyleSpecification['sky']> = {
+  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.6, 5, 0.3, 7, 0],
+}
+const terrainPaint = (sea: string, light: boolean) => ({
+  relief: { 'raster-opacity': light ? 1 : 0 },
+  water: { 'fill-color': sea, 'fill-opacity': light ? 0.38 : 1 },
+  borders: { 'line-color': light ? '#d6d5bd' : '#373D5B' },
+  'country-label': { 'text-color': light ? '#e5e6da' : '#9CAFC6' },
+  'city-label': { 'text-color': light ? '#f4f3e7' : '#CED7E5' },
+  'village-label': { 'text-color': light ? '#e5e6da' : '#9CAFC6' },
+  russia: { 'fill-color': light ? '#324832' : '#1B233D', 'fill-opacity': light ? 0.12 : 1 },
+  regions: { 'line-color': light ? '#c1c4a4' : '#454D75' },
 })
-
-// Чукотка пересекает 180-й меридиан: сдвигаем долготы кольца, чтобы полигон не растягивался через весь мир.
-const unwrap = (ring: Position[]) => ring.reduce<Position[]>((out, [lng, lat]) => {
-  const prev = out.length ? out[out.length - 1][0] : lng
-  out.push([lng + 360 * Math.round((prev - lng) / 360), lat])
-  return out
-}, [])
-// Грузим при первой карте; неудачную загрузку не кешируем, следующая карта попробует снова.
-let russia: Promise<FeatureCollection> | undefined
-const loadRussia = () => russia ??= fetch('/russia-regions.geojson')
-  .then(r => { if (!r.ok) throw new Error(`russia-regions: ${r.status}`); return r.json() as Promise<FeatureCollection> })
-  .then(fc => {
-    for (const f of fc.features) {
-      const g = f.geometry
-      if (g.type === 'Polygon') g.coordinates = g.coordinates.map(unwrap)
-      else if (g.type === 'MultiPolygon') g.coordinates = g.coordinates.map(p => p.map(unwrap))
-    }
-    return fc
-  })
-  .catch(err => { russia = undefined; throw err })
+const style = (sea: string, globe: boolean, light: boolean): StyleSpecification => {
+  const paint = terrainPaint(sea, light)
+  return {
+    version: 8,
+    ...(globe && { projection: { type: 'globe' }, sky: SKY }),
+    glyphs: `${OMF}/fonts/{fontstack}/{range}.pbf`,
+    sources: {
+      relief: {
+        type: 'raster', tiles: [location.origin + '/atlas/terrain/{z}/{x}/{y}.webp'],
+        tileSize: 1024, maxzoom: 2, attribution: 'Natural Earth',
+      },
+      omf: {
+        type: 'vector', url: `${OMF}/planet`,
+        attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      },
+    },
+    layers: [
+      { id: 'land', type: 'background', paint: { 'background-color': '#0C1023' } },
+      { id: 'relief', type: 'raster', source: 'relief', paint: {
+        ...paint.relief, 'raster-brightness-max': 0.72, 'raster-saturation': -0.3, 'raster-contrast': 0.1,
+      } },
+      { id: 'water', type: 'fill', source: 'omf', 'source-layer': 'water', paint: paint.water },
+      { id: 'roads', type: 'line', source: 'omf', 'source-layer': 'transportation', minzoom: 6,
+        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]],
+        paint: { 'line-color': '#262B44', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 12, 2] } },
+      { id: 'borders', type: 'line', source: 'omf', 'source-layer': 'boundary',
+        filter: ['all', ['==', ['get', 'admin_level'], 2], ['==', ['get', 'maritime'], 0], ['==', ['get', 'disputed'], 0]],
+        paint: { ...paint.borders, 'line-width': 0.8 } },
+      { id: 'country-label', type: 'symbol', source: 'omf', 'source-layer': 'place', filter: ['==', ['get', 'class'], 'country'],
+        layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-transform': 'uppercase', 'text-letter-spacing': 0.14 },
+        paint: { ...paint['country-label'], ...HALO } },
+      { id: 'city-label', type: 'symbol', source: 'omf', 'source-layer': 'place', minzoom: 4,
+        filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
+        layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 10, 14] },
+        paint: { ...paint['city-label'], ...HALO } },
+      { id: 'village-label', type: 'symbol', source: 'omf', 'source-layer': 'place', minzoom: 9,
+        filter: ['in', ['get', 'class'], ['literal', ['village', 'hamlet']]],
+        layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 11 },
+        paint: { ...paint['village-label'], ...HALO } },
+    ],
+  }
+}
 
 const RUSSIA_BOUNDS: [number, number, number, number] = [19, 41, 191, 82]
 const PICK_PIN = `<svg width="40" height="40" viewBox="0 0 64 64" fill="none" stroke="${GOLD}" stroke-width="2.8" style="display:block">`
@@ -119,6 +116,8 @@ const PICK_PIN = `<svg width="40" height="40" viewBox="0 0 64 64" fill="none" st
 export interface MapHandle {
   zoomBy(k: number): void
   flyTo(lat: number, lng: number, zoom?: number): void
+  /** Подсветить регион по iso и показать bbox; iso null - снять подсветку, bbox не задан - камеру не трогать. */
+  focusRegion(iso: string | null, bbox?: BBox, close?: boolean): void
 }
 
 interface Props {
@@ -133,11 +132,40 @@ interface Props {
   /** Режим выбора места: клик по карте и перетаскивание метки вызывают onPick. */
   pick?: { lat: number; lng: number } | null
   onPick?: (lat: number, lng: number) => void
-  /** Клик по пустому месту карты (метки его не вызывают). */
-  onMapClick?: () => void
   /** Карточка выбранного события: встаёт рядом с его меткой и ездит вместе с картой. */
   callout?: React.ReactNode
+  /** 3D-шар вместо плоской карты. */
+  globe?: boolean
+  light?: boolean
+  /** Панель поверх карты: справа на половину ширины или снизу на 58% высоты. Вид сдвигается в открытую часть. */
+  cover?: 'right' | 'bottom'
+  /** Клик по карте мимо меток. */
+  onMapClick?: (lat: number, lng: number) => void
 }
+
+// Точка за горизонтом шара: пиксель, куда её спроецировали, обратно даёт точку на видимой стороне.
+// isLocationOccluded из maplibre в публичных типах нет.
+const hidden = (map: maplibregl.Map, lng: number, lat: number) => {
+  const q = map.unproject(map.project([lng, lat]))
+  return Math.abs(q.lat - lat) > 0.5 || Math.abs(((q.lng - lng + 540) % 360) - 180) > 0.5
+}
+
+// Сколько карты закрывают панели. Отступ передаём в каждое движение камеры, а не в padding карты:
+// fitBounds на шаре padding карты не учитывает. Справа - лента (.pm-feed в public.css)
+// и шкала веков внизу, на телефоне - лента снизу на 58% высоты.
+const covered = (map: maplibregl.Map, cover: Props['cover']) =>
+  cover === 'right' ? { right: Math.min(420, map.getContainer().clientWidth * 0.42) + 36, bottom: 60 }
+  : cover === 'bottom' ? { right: 0, bottom: Math.round(map.getContainer().clientHeight * 0.58) }
+  : { right: 0, bottom: 0 }
+
+// Подсветка региона через feature-state: фильтр и выражения от свойств пересчитываются в воркере и во время
+// полёта камеры применяются только в конце.
+const ON: ExpressionSpecification = ['case', ['boolean', ['feature-state', 'on'], false], 1, 0]
+
+// На шаре maplibre при сдвиге по широте меняет zoom на log2(1/cos(lat)), чтобы шар на экране не менял размер.
+// Размер меток и сетку кластеров считаем от zoom, приведённого к экватору: иначе они скачут при каждом сдвиге.
+const viewZoom = (map: maplibregl.Map, globe: boolean) =>
+  map.getZoom() + (globe ? -Math.log2(Math.cos((map.getCenter().lat * Math.PI) / 180)) : 0)
 
 const selectedPx = (size: number) => Math.max(size, 32) * 1.1
 
@@ -188,7 +216,10 @@ function Callout({ x, y, pin, width, height, out, children }:
 }
 
 export const MapView = forwardRef<MapHandle, Props>(function MapView(
-  { events, isActive, selectedId, onSelect, pad, labels, sea = INK, interactive = true, pick, onPick, onMapClick, callout }, ref) {
+  { events, isActive, selectedId, onSelect, pad, labels, sea: customSea, interactive = true, pick, onPick, callout, globe = false, light = !document.documentElement.matches('[data-atlas-theme=blue], [data-atlas-theme=globe]'), cover, onMapClick }, ref) {
+  const sea = customSea ?? (light ? INK : globe ? '#080d22' : INK)
+  const appearance = useRef({ sea, globe, light })
+  appearance.current = { sea, globe, light }
   const wrap = useRef<HTMLDivElement>(null)
   const hasCallout = !!callout
   const mapRef = useRef<maplibregl.Map | undefined>(undefined)
@@ -197,10 +228,15 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
   onPickRef.current = onPick
   const onMapClickRef = useRef(onMapClick)
   onMapClickRef.current = onMapClick
+  const coverRef = useRef(cover)
+  coverRef.current = cover
   const labelsRef = useRef(labels)
   labelsRef.current = labels
   const baseZoom = useRef(0)
-  const pendingFly = useRef<{ center: [number, number]; zoom: number } | undefined>(undefined)
+  const flatZoom = useRef<number | null>(null)
+  // Движение камеры, заказанное до загрузки стиля.
+  const pendingCam = useRef<((map: maplibregl.Map) => void) | undefined>(undefined)
+  const regionRef = useRef<string | null>(null)
   const loadedRef = useRef(false)
   const [tick, setTick] = useState(0)
   const [hover, setHover] = useState<number | null>(null)
@@ -208,39 +244,77 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
   useEffect(() => {
     const atlas = interactive && !onPickRef.current
     const mobileAtlas = atlas && wrap.current!.clientWidth <= 640
-    const initialView = mobileAtlas
+    const initialView = globe
+      ? { center: [72, 56] as [number, number], zoom: mobileAtlas ? 0.7 : 1.5 }
+      : mobileAtlas
       ? { center: [58, 59] as [number, number], zoom: 3.2 }
       : { bounds: atlas ? [19, 42, 177, 73] as [number, number, number, number] : RUSSIA_BOUNDS,
           fitBoundsOptions: { padding: atlas ? { top: pad, left: pad, right: pad, bottom: Math.min(140, wrap.current!.clientHeight / 5) } : pad } }
     const map = new maplibregl.Map({
-      container: wrap.current!, style: style(sea), ...initialView,
+      container: wrap.current!, style: style(sea, globe, light), ...initialView,
       interactive, maxZoom: 14, renderWorldCopies: true, dragRotate: false, pitchWithRotate: false,
       attributionControl: { compact: true },
     })
     map.touchZoomRotate.disableRotation()
     mapRef.current = map
-    baseZoom.current = map.getZoom()
+    baseZoom.current = viewZoom(map, globe)
     const redraw = () => setTick(t => t + 1)
     map.on('move', redraw)
     map.on('resize', redraw)
-    map.on('click', e => { onPickRef.current?.(e.lngLat.lat, e.lngLat.wrap().lng); onMapClickRef.current?.() })
-    // Камере нужен только стиль: load ждал бы ещё и все тайлы.
+    map.on('click', e => {
+      onPickRef.current?.(e.lngLat.lat, e.lngLat.wrap().lng)
+      onMapClickRef.current?.(e.lngLat.lat, e.lngLat.wrap().lng)
+    })
+    // Камере и регионам нужен только стиль: load ждёт ещё и все тайлы, на шаре это десятки секунд.
     map.once('style.load', () => {
-      if (pendingFly.current) map.flyTo({ ...pendingFly.current, duration: 800 })
-      pendingFly.current = undefined
+      pendingCam.current?.(map)
+      pendingCam.current = undefined
       loadedRef.current = true
     })
     map.once('style.load', () => loadRussia().then(fc => {
-      if (!map.getStyle()) return
-      map.addSource('russia', { type: 'geojson', data: fc })
-      map.addLayer({ id: 'russia', type: 'fill', source: 'russia', paint: { 'fill-color': '#324832', 'fill-opacity': 0.12 } }, 'water')
-      map.addLayer({ id: 'regions', type: 'line', source: 'russia', paint: { 'line-color': '#c1c4a4', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.4, 6, 1] } }, 'borders')
+      if (mapRef.current !== map) return
+      const paint = terrainPaint(appearance.current.sea, appearance.current.light)
+      map.addSource('russia', { type: 'geojson', data: fc, promoteId: 'iso' })
+      map.addLayer({ id: 'russia', type: 'fill', source: 'russia', paint: paint.russia }, 'water')
+      map.addLayer({ id: 'regions', type: 'line', source: 'russia', paint: { ...paint.regions, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.4, 6, 1] } }, 'borders')
+      map.addLayer({ id: 'region-on', type: 'fill', source: 'russia', paint: { 'fill-color': alpha(GOLD, 0.08), 'fill-opacity': ON } }, 'water')
+      map.addLayer({ id: 'region-on-line', type: 'line', source: 'russia', paint: { 'line-color': GOLD, 'line-width': 1.6, 'line-opacity': ON } }, 'borders')
+      if (regionRef.current) map.setFeatureState({ source: 'russia', id: regionRef.current }, { on: true })
     }).catch(() => undefined))
     redraw()
     return () => { map.remove(); mapRef.current = undefined; pickRef.current = undefined; loadedRef.current = false }
-    // Карта создаётся один раз; pad и sea на лету не меняются.
+    // Карта создаётся один раз, проекция и цвета обновляются отдельно.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    const map = mapRef.current!
+    const apply = () => {
+      const projection = globe ? 'globe' : 'mercator'
+      if ((map.getProjection()?.type ?? 'mercator') !== projection) {
+        const zoom = map.getZoom()
+        const overview = wrap.current!.clientWidth <= 640 ? 0.7 : 1.5
+        map.setProjection({ type: projection })
+        if (globe && zoom < 4 && selectedId === null && !cover) {
+          flatZoom.current = zoom
+          map.setZoom(overview)
+        } else if (!globe) {
+          if (flatZoom.current !== null && Math.abs(zoom - overview) < 0.1) map.setZoom(flatZoom.current)
+          flatZoom.current = null
+        }
+        map.setSky(globe ? SKY : { 'atmosphere-blend': 0 })
+        baseZoom.current = viewZoom(map, globe)
+      }
+      for (const [layer, properties] of Object.entries(terrainPaint(sea, light))) {
+        if (!map.getLayer(layer)) continue
+        for (const [property, value] of Object.entries(properties)) map.setPaintProperty(layer, property as Parameters<maplibregl.Map['setPaintProperty']>[1], value)
+      }
+      setTick(t => t + 1)
+    }
+    if (loadedRef.current) apply()
+    else map.once('style.load', apply)
+    return () => { map.off('style.load', apply) }
+  }, [globe, light, sea])
 
   useEffect(() => {
     const map = mapRef.current!
@@ -265,13 +339,28 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     } else pickRef.current.setLngLat([pick.lng, pick.lat])
   }, [pick, onPick])
 
+  // До загрузки стиля движение камеры теряется: в dev StrictMode пересоздаёт карту сразу после первого монтирования.
+  const camera = (run: (map: maplibregl.Map) => void) => {
+    const map = mapRef.current
+    if (map && loadedRef.current) run(map)
+    else pendingCam.current = run
+  }
   useImperativeHandle(ref, () => ({
     zoomBy: k => { const map = mapRef.current; if (map) map.zoomTo(map.getZoom() + Math.log2(k)) },
-    flyTo: (lat, lng, zoom = 10) => {
+    flyTo: (lat, lng, zoom = 10) => camera(m => m.flyTo({ center: [lng, lat], zoom, duration: 800 })),
+    focusRegion: (iso, bbox, close) => {
       const map = mapRef.current
-      if (map && loadedRef.current) map.flyTo({ center: [lng, lat], zoom, duration: 800 })
-      // До загрузки стиля полёт теряется: в dev StrictMode пересоздаёт карту сразу после первого монтирования.
-      else pendingFly.current = { center: [lng, lat], zoom }
+      if (map?.getSource('russia')) {
+        if (regionRef.current) map.setFeatureState({ source: 'russia', id: regionRef.current }, { on: false })
+        if (iso) map.setFeatureState({ source: 'russia', id: iso }, { on: true })
+      }
+      regionRef.current = iso
+      // На телефоне шар над лентой без рейла и шкалы веков: поля EDGE съели бы его целиком.
+      if (bbox) camera(m => {
+        const { right, bottom } = covered(m, coverRef.current)
+        const pad = m.getContainer().clientWidth < 500 ? { top: 24, right: 24, bottom: 24, left: 24 } : { ...EDGE, top: EDGE.top + 50 }
+        m.fitBounds(bbox, { padding: { ...pad, right: (right ? 24 : pad.right) + right, bottom: pad.bottom + bottom }, maxZoom: close ? 8 : 4.5, duration: 1200 })
+      })
     },
   }), [])
 
@@ -316,9 +405,10 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     const lng = e.longitude + 360 * Math.round((map.getCenter().lng - e.longitude) / 360)
     const { x, y } = map.project([lng, e.latitude])
     const { width, height } = map.getContainer().getBoundingClientRect()
-    if (x < EDGE.left || y < EDGE.top || x > width - EDGE.right || y > height - EDGE.bottom)
-      map.easeTo({ center: [lng, e.latitude], duration: 600 })
-  }, [selectedId, events, hasCallout])
+    const { right, bottom } = covered(map, cover)
+    if ((globe && hidden(map, lng, e.latitude)) || x < EDGE.left || y < EDGE.top || x > width - right - EDGE.right || y > height - bottom - EDGE.bottom)
+      map.easeTo({ center: [lng, e.latitude], offset: [-right / 2, -bottom / 2], duration: 600 })
+  }, [selectedId, events, hasCallout, globe, cover])
 
   // Точки в экранных координатах; кластеризуем только активные, по сетке CELL.
   // Сетку считаем в мировых пикселях, а не в экранных: от экранных состав кластеров и цифры
@@ -329,16 +419,19 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     const map = mapRef.current
     const pts: (P & { active: boolean })[] = [], clusters: { x: number; y: number; members: P[] }[] = []
     const anchors = new Map<number, { x: number; y: number }>()
-    if (!map) return { pins: pts, clusters, anchors, k: 1, width: 0, height: 0 }
+    if (!map) return { pins: pts, clusters, anchors, k: 1, width: 0, height: 0, free: [0, 0] }
     const wanted = new Set(anchorIds.split(',').map(Number))
     const { width, height } = map.getContainer().getBoundingClientRect()
     const center = map.getCenter().lng
-    const world = 512 * 2 ** map.getZoom()
+    const zoom = viewZoom(map, globe)
+    const world = 512 * 2 ** zoom
     const onScreen = (x: number, y: number) => x >= -CELL && y >= -CELL && x <= width + CELL && y <= height + CELL
     const cells = new Map<string, P[]>()
     for (const e of events) {
       // Берём копию мира, ближайшую к центру, иначе метки у 180-го меридиана уезжают за экран.
       const lng = e.longitude + 360 * Math.round((center - e.longitude) / 360)
+      // На обратной стороне шара project всё равно даёт точку внутри диска: такие метки не рисуем.
+      if (globe && hidden(map, lng, e.latitude)) continue
       const { x, y } = map.project([lng, e.latitude])
       if (wanted.has(e.id)) anchors.set(e.id, { x, y })
       const pt = { e, x, y, lng, active: isActive(e) }
@@ -363,10 +456,12 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     // иначе соседняя отфильтрованная метка перекрывает её вместе с кольцом.
     const sel = pins.findIndex(p => p.e.id === selectedId)
     if (sel >= 0) pins.push(...pins.splice(sel, 1))
-    return { pins, clusters, anchors, k: 2 ** (map.getZoom() - baseZoom.current), width, height }
+    // Карточка держится в части, не закрытой панелью.
+    const { right, bottom } = covered(map, coverRef.current)
+    return { pins, clusters, anchors, k: 2 ** (zoom - baseZoom.current), width, height, free: [width - right, height - bottom] }
     // tick - перерисовка при движении карты.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, isActive, tick, selectedId, anchorIds])
+  }, [events, isActive, tick, selectedId, anchorIds, globe, cover])
 
   // Долготы уже подогнаны к видимой копии мира, иначе группа через 180-й меридиан растянется на весь мир.
   const zoomToCluster = (members: { e: HistEvent; lng: number }[]) => {
@@ -386,7 +481,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     <div className="pm-map" style={{ background: sea }}>
       <div ref={wrap} className="pm-map-canvas" />
       <svg className="pm-map-overlay">
-        {mapRef.current && view.k < 2 && [
+        {light && mapRef.current && view.k < 2 && [
           { name: 'Урал', lng: 64, lat: 63 }, { name: 'Сибирь', lng: 97, lat: 62 },
           { name: 'Дальний Восток', lng: 141, lat: 64 },
         ].map(place => {
@@ -396,7 +491,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
         {view.clusters.map(c => (
           <g key={`c${c.members[0].e.id}`} transform={`translate(${c.x},${c.y})`} {...button(() => zoomToCluster(c.members))}
             className="pm-hit pm-appear" aria-label={`${c.members.length} событий, приблизить`}>
-            <circle className="pm-cluster" r={16.5} fill="#263b33" stroke={GOLD} strokeWidth={1.6} />
+            <circle className="pm-cluster" r={16.5} fill={light ? "#263b33" : "#101832"} stroke={light ? GOLD : "#C7AE7F"} strokeWidth={1.6} />
             <text textAnchor="middle" dy={4.5} className="pm-cluster-n">{c.members.length}</text>
           </g>
         ))}
@@ -405,6 +500,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
             className="pm-hit pm-appear"
             onMouseEnter={() => setHover(p.e.id)} onMouseLeave={() => setHover(null)}
             onFocus={() => setHover(p.e.id)} onBlur={() => setHover(null)}>
+            {!light ? <Marker type={p.e.eventType} size={pin} state={p.e.id === selectedId ? 'selected' : p.e.id === hover ? 'hover' : 'normal'} /> :
             <g className="atlas-date-pin" data-selected={p.e.id === selectedId}>
               <path className="atlas-date-frame" d="M-23 -34H23Q28 -34 28 -29V-13Q28 -8 23 -8H4L0 -2L-4 -8H-23Q-28 -8 -28 -13V-29Q-28 -34 -23 -34Z" />
               <circle cx="-16" cy="-21" r="8" fill={TYPE_COLOR[p.e.eventType]} />
@@ -412,7 +508,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
                 {GLYPH[p.e.eventType].map(d => <path key={d} d={d} />)}
               </g>
               <text x="7" y="-17" textAnchor="middle">{yearOf(p.e)}</text>
-            </g>
+            </g>}
           </g>
         ) : (
           <g key={p.e.id} transform={`translate(${p.x},${p.y})`} className="pm-appear">
@@ -430,7 +526,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
       {cards.map(c => {
         const at = c.key === null ? undefined : view.anchors.get(c.key)
         return at
-          ? <Callout key={c.key} x={at.x} y={at.y} pin={selectedPx(pin)} width={view.width} height={view.height} out={c.out}>{c.node}</Callout>
+          ? <Callout key={c.key} x={at.x} y={at.y} pin={selectedPx(pin)} width={view.free[0]} height={view.free[1]} out={c.out}>{c.node}</Callout>
           // Событие не в списке (ссылка на снятое, ещё грузится): метки нет, карточка в углу.
           : <div key={c.key} className={`pm-callout fixed${c.out ? ' out' : ''}`}>{c.node}</div>
       })}
