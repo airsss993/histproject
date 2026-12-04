@@ -692,14 +692,11 @@
 .pm-root {
   --cta-edge: linear-gradient(118deg,#c1d7bc,#677d6b 34%,#f2b865 72%,#ffe4ae);
   --propose-bg:
-    radial-gradient(60% 90% at 50% 125%, #fff9e2e6, #fff9e200 70%),
-    linear-gradient(90deg, #d6c29a 0%, #e8dbb8 24%, #fff6dd 50%, #f2dfb3 76%, #e2bd78 100%);
+    radial-gradient(60% 90% at 50% 125%, #fff9e2a8, transparent 70%),
+    linear-gradient(105deg, #b9c5a7, #f8f2df 52%, #e2c992);
   --propose-ink: #26362d;
   --propose-font: 600 14px/1.2 var(--ui);
-  --propose-rim: #fff8e6a8;
-  --propose-ring: #ffe3a75c;
-  --propose-glow-left: #d3a35494;
-  --propose-glow-right: #ffce7bab;
+  --propose-glow: #e6cc92;
   --cta-light:
     radial-gradient(ellipse at 45% 120%, #fff1ce, transparent 58%) padding-box,
     linear-gradient(110deg, #efa94d, #ffdb95 52%, #ffbf68) padding-box,
@@ -731,11 +728,9 @@ html body .pm-root .pm-btn.pm-about-open {
 html body .pm-root .pm-btn-ghost.pm-propose-cta {
   --cta-fill: var(--propose-bg);
   --cta-ink: var(--propose-ink);
-  --cta-inner: inset 0 1px 0 #ffffffa6, inset 0 -1px 0 #fff6dee6, inset 0 -5px 12px -6px #fff3cee6;
-  --cta-halo: 0 0 0 4px var(--propose-ring), 0 0 16px 3px var(--propose-ring);
-  --cta-shadow: var(--cta-inner), var(--cta-halo), -14px 0 34px 2px var(--propose-glow-left), 14px 0 34px 2px var(--propose-glow-right);
-  --cta-hover-shadow: var(--cta-inner), var(--cta-halo), -18px 0 42px 5px var(--propose-glow-left), 18px 0 42px 5px var(--propose-glow-right);
-  border-color: var(--propose-rim);
+  --cta-inner: inset 0 -3px 8px -5px #fff9e0aa;
+  --cta-shadow: var(--cta-inner), 0 2px 14px color-mix(in srgb, var(--propose-glow) 32%, transparent);
+  --cta-hover-shadow: var(--cta-inner), 0 2px 19px color-mix(in srgb, var(--propose-glow) 45%, transparent);
   gap: 8px;
   padding-inline: 20px;
   font: var(--propose-font);
@@ -819,20 +814,22 @@ html body .pm-bottombar .pm-btn-ghost.pm-map-propose { min-height: 48px; }
   --text-2: #d6e0ef;
   --cta-edge: linear-gradient(118deg, #adbad9, #575f80 34%, #bca577 72%, #f0dbaf);
   --propose-bg:
-    radial-gradient(60% 90% at 50% 125%, #fff6e1e6, #fff6e100 70%),
-    linear-gradient(90deg, #a8864e 0%, #c7ae7f 24%, #fff3d6 50%, #d8c9a2 76%, #c7ae7f 100%);
+    radial-gradient(60% 90% at 50% 125%, #fff6e1bc, transparent 70%),
+    linear-gradient(105deg, #b59c70, #f5e7c6 52%, #c7ae7f);
   --propose-ink: #31355c;
   --propose-font: 400 14px/1.2 var(--display);
-  --propose-rim: #fff8e68c;
-  --propose-ring: #f3cb7c66;
-  --propose-glow-left: #d5a258a8;
-  --propose-glow-right: #ffcf82b8;
+  --propose-glow: #dbb878;
 }
 :where(html[data-atlas-theme="globe"]) .pm-root {
   --gold: #b6d6f5;
   --gold-soft: #dfedfb;
   --gold-wash: #b6d6f526;
   --gold-line: #8caac8;
+  --propose-bg:
+    radial-gradient(60% 90% at 50% 125%, #f1f7ffbf, transparent 70%),
+    linear-gradient(105deg, #9fb3cb, #e1edf9 52%, #adc1d7);
+  --propose-ink: #263d56;
+  --propose-glow: #a7c7ea;
 }
 :where(html:is([data-atlas-theme="blue"], [data-atlas-theme="globe"])) .pm-atlas > .pm-map::before {
   background: radial-gradient(ellipse at 50% 45%, transparent 55%, #080d2244);
