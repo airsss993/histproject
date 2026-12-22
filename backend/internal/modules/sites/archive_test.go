@@ -72,13 +72,33 @@ func TestOpenArchiveRequiresRootIndex(t *testing.T) {
 	}
 }
 
+func TestOpenArchiveWindowsPaths(t *testing.T) {
+	data := makeZIP(t,
+		zipEntry{name: "index.html"},
+		zipEntry{name: "cart\\img\\"},
+		zipEntry{name: "cart\\img\\photo.jpg", body: "image"},
+	)
+	a, err := OpenArchive(t.Context(), bytes.NewReader(data), int64(len(data)), testLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a.Files()) != 2 || a.Files()[1].Path != "cart/img/photo.jpg" {
+		t.Fatalf("unexpected files: %v", a.Files())
+	}
+}
+
 func TestOpenArchiveRejectsUnsafePaths(t *testing.T) {
 	paths := []string{
 		"../evil.txt",
 		"assets/../../evil.txt",
 		"/absolute.txt",
 		"C:/absolute.txt",
-		"assets\\windows.txt",
+		"..\\evil.txt",
+		"assets/..\\..\\evil.txt",
+		"\\absolute.txt",
+		"\\\\server\\share",
+		"C:\\absolute.txt",
+		".\\C:\\absolute.txt",
 	}
 	for _, unsafePath := range paths {
 		t.Run(unsafePath, func(t *testing.T) {
@@ -123,7 +143,7 @@ func TestOpenArchiveRejectsDuplicateNormalizedPath(t *testing.T) {
 	data := makeZIP(t,
 		zipEntry{name: "index.html", body: "site"},
 		zipEntry{name: "assets/app.js", body: "one"},
-		zipEntry{name: "assets/./app.js", body: "two"},
+		zipEntry{name: "assets\\.\\app.js", body: "two"},
 	)
 
 	_, err := OpenArchive(t.Context(), bytes.NewReader(data), int64(len(data)), testLimits())

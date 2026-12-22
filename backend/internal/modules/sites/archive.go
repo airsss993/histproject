@@ -94,6 +94,7 @@ func OpenArchive(ctx context.Context, reader io.ReaderAt, size int64, limits Lim
 				return nil, fmt.Errorf("%w: decode file name: %v", ErrInvalidArchive, err)
 			}
 		}
+		name = strings.ReplaceAll(name, "\\", "/")
 		cleanPath, err := safeArchivePath(name)
 		if err != nil {
 			return nil, err
@@ -110,7 +111,7 @@ func OpenArchive(ctx context.Context, reader io.ReaderAt, size int64, limits Lim
 		if mode&os.ModeSymlink != 0 {
 			return nil, fmt.Errorf("%w: %s", ErrSymlink, cleanPath)
 		}
-		if zipFile.FileInfo().IsDir() {
+		if zipFile.FileInfo().IsDir() || strings.HasSuffix(name, "/") {
 			continue
 		}
 		if !mode.IsRegular() || executableExtensions[strings.ToLower(path.Ext(cleanPath))] {
@@ -149,12 +150,12 @@ func (file File) Open() (io.ReadCloser, error) {
 }
 
 func safeArchivePath(name string) (string, error) {
-	if name == "" || strings.ContainsRune(name, 0) || strings.Contains(name, "\\") || path.IsAbs(name) || hasWindowsDrivePrefix(name) {
+	if name == "" || strings.ContainsRune(name, 0) || path.IsAbs(name) || hasWindowsDrivePrefix(name) {
 		return "", fmt.Errorf("%w: %q", ErrUnsafePath, name)
 	}
 
 	cleanPath := path.Clean(strings.TrimSuffix(name, "/"))
-	if cleanPath == ".." || strings.HasPrefix(cleanPath, "../") {
+	if hasWindowsDrivePrefix(cleanPath) || cleanPath == ".." || strings.HasPrefix(cleanPath, "../") {
 		return "", fmt.Errorf("%w: %q", ErrUnsafePath, name)
 	}
 	return cleanPath, nil
