@@ -7,30 +7,30 @@
 .pm-legal-text { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 760px; }
 .pm-legal-text h2 { margin: 28px 0 0; font: 400 clamp(24px, 3vw, 30px)/1.2 var(--display); scroll-margin-top: 96px; }
 .pm-legal-text h2:first-child { margin-top: 0; }
-.pm-legal-text h3 { margin: 12px 0 0; font: 500 16px/24px var(--ui); color: #fff; }
+.pm-legal-text h3 { margin: 12px 0 0; font: 500 16px/24px var(--ui); color: var(--fg); }
 .pm-legal-text :is(p, .pm-guide-list) { max-width: 70ch; }
 .pm-legal-text :is(p, .pm-guide-list li) { font: 400 1rem/1.65 var(--ui); color: var(--text-2); text-wrap: pretty; overflow-wrap: anywhere; }
-.pm-legal-text b { font-weight: 600; color: #fff; }
+.pm-legal-text b { font-weight: 600; color: var(--fg); }
 .pm-legal-text a, .pm-legal-docs a { color: var(--gold-soft); text-decoration: underline; text-decoration-color: var(--gold-line); text-underline-offset: 3px; }
 .pm-legal-text a:hover, .pm-legal-docs a:hover { color: var(--gold); }
 
 .pm-legal-table { width: 100%; border-collapse: collapse; font: 400 14px/22px var(--ui); color: var(--text-2); }
-.pm-legal-table th { padding: 0 14px 10px 0; text-align: left; font: 500 12px/16px var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line-soft); }
+.pm-legal-table th { padding: 0 14px 10px 0; text-align: left; font: 500 14px/20px var(--ui); color: var(--muted); border-bottom: 1px solid var(--line-soft); }
 .pm-legal-table td { padding: 12px 14px 12px 0; vertical-align: top; border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; }
-.pm-legal-table td:first-child { color: #fff; }
+.pm-legal-table td:first-child { color: var(--fg); }
 
 .pm-legal-docs { display: flex; flex-direction: column; gap: 10px; padding-top: 32px; border-top: 1px solid var(--line-soft); font: 400 15px/24px var(--ui); }
 
 /* На телефоне строка таблицы - карточка: заголовок столбца над значением. */
 @media (max-width: 720px) {
   .pm-legal-main { gap: 40px; }
-  /* "РАСПРОСТРАНЕНИЕ" капсом - самое длинное слово заголовков, по нему и размер. */
+  /* "распространение" - самое длинное слово заголовков, по нему и размер. */
   .pm-legal .pm-guide-hero h1 { font-size: min(34px, 7.2vw); overflow-wrap: anywhere; }
   .pm-legal-table thead { display: none; }
   .pm-legal-table tr { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
   .pm-legal-table td { padding: 0; border: 0; }
-  .pm-legal-table td::before { content: attr(data-label); display: block; font: 500 11px/16px var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .pm-legal-table td::before { content: attr(data-label); display: block; font: 500 13px/18px var(--ui); color: var(--muted); }
 }
 
-.pm-legal .pm-guide-hero { background: var(--page-paper); color: var(--page-paper-ink); }
-.pm-legal .pm-guide-hero :is(p, span) { color: color-mix(in srgb, var(--page-paper-ink) 85%, var(--page-paper)); }
+.pm-legal .pm-guide-hero { background: var(--card); color: var(--fg); }
+.pm-legal .pm-guide-hero :is(p, span) { color: var(--text-2); }

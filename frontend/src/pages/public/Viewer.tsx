@@ -3,7 +3,8 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { NotFound } from './NotFound.tsx'
 import { StarButton, Views } from './Star.tsx'
 import { Avatar } from '../../shared/ui/Avatar.tsx'
-import { fetchEvent, formatDate, profilePath, startView, touchView, TYPE_LABEL, visitorId, type HistEvent } from './api.ts'
+import { Icon3D } from '../../shared/ui/Icon3D.tsx'
+import { fetchEvent, formatDate, profilePath, startView, touchView, TYPE_LABEL, visitorId, yearOf, type HistEvent } from './api.ts'
 import './public.css'
 
 // Длительность дописывается и по ходу просмотра: мобильный браузер может убить вкладку без pagehide.
@@ -123,21 +124,18 @@ const EventViewer: React.FC<{ id: number }> = ({ id }) => {
             onChange={value => setEvent({ ...event, ...value })} className="pm-btn-ghost pm-pill sv-star" />}
         </header>
         <section className="sv-info">
+          {event && <div className="sv-year">{yearOf(event)}</div>}
           <h1 className="sv-title">{event?.title ?? 'Событие'}</h1>
           {event ? (
             <>
               <div className="pm-card-sub">
-                <span className={`pm-card-type ${event.eventType}`}>{TYPE_LABEL[event.eventType]}</span>
-                <i />
+                <span className="pm-card-type"><Icon3D name={event.eventType} size={32} />{TYPE_LABEL[event.eventType]}</span>
                 <span>{formatDate(event.eventDate)}</span>
                 {event.author && (
-                  <>
-                    <i />
                     <Link className="sv-author" to={profilePath(event.author.publicId)} aria-label={`Автор сайта: ${event.author.firstName} ${event.author.lastName}`}>
                       <Avatar seed={event.author.publicId} size={24} />
                       {event.author.firstName} {event.author.lastName}
                     </Link>
-                  </>
                 )}
               </div>
               {event.description && <p className="sv-text">{event.description}</p>}
@@ -151,6 +149,7 @@ const EventViewer: React.FC<{ id: number }> = ({ id }) => {
         </section>
         {event && (
           <div className="sv-window pm-glass">
+            <div className="sv-window-bar"><Icon3D name="site" size={26} />Сайт автора</div>
             <iframe ref={frameRef} className="sv-frame" src={event.siteUrl} title={event.title} sandbox="allow-scripts allow-forms allow-popups" />
           </div>
         )}

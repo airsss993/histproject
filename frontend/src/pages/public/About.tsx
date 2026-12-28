@@ -110,7 +110,7 @@ export const About: React.FC = () => {
           </div>
           <div className="pm-about-hero-map">
             <MapView events={events} isActive={always} selectedId={null} onSelect={id => navigate(`/map?event=${id}`)}
-              pad={24} labels={false} sea="#101831" interactive={false} />
+              pad={24} labels={false} interactive={false} />
             {events.length > 0 && <span className="pm-about-chip pm-glass">{events.length} {plural(events.length)} на карте</span>}
           </div>
         </section>

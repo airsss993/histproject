@@ -10,7 +10,7 @@
 }
 .mod-tabs { display: flex; gap: 4px; }
 .pm-root .mod-tabs button { padding: 8px 14px; border-radius: 999px; color: var(--muted); transition: color 160ms, background 160ms; }
-.pm-root .mod-tabs button:hover { color: #fff; }
+.pm-root .mod-tabs button:hover { color: var(--fg); }
 .pm-root .mod-tabs button.on { color: var(--gold); background: var(--gold-wash); }
 
 /* Десктоп: боковое меню во всю высоту, прокручивается только контент. */
@@ -24,9 +24,10 @@
 .mod-side-brand, .mod-side-hello { padding: 0 6px 24px; margin-bottom: 20px; border-bottom: 1px solid var(--line-soft); }
 .mod-side-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mod-side-brand .pm-logo-mark { height: 40px; }
-.mod-side-brand .pm-logo-text { white-space: nowrap; }
+.mod-side-brand .pm-logo { gap: 10px; }
+.mod-side-brand .pm-logo-text { font-size: 12px; letter-spacing: .08em; }
 .mod-side-hello { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
-.mod-side-hello h2 { margin: 0; font: 400 26px/32px var(--display); overflow-wrap: anywhere; }
+.mod-side-hello h2 { margin: 0; font: 400 20px/26px var(--display); overflow-wrap: break-word; }
 .mod-side-nav { display: flex; flex-direction: column; gap: 4px; }
 .pm-root .mod-side-out { margin-top: auto; }
 /* Узкий экран: меню сворачивается в полосу иконок, подписи - в title. */
@@ -48,13 +49,13 @@
 .mod-card {
   border-radius: 20px; padding: 24px; border: 1px solid; border-color: var(--rim);
   background: var(--glass-dense);
-  box-shadow: var(--glass-edge), 0 12px 32px rgba(3, 8, 22, 0.3);
+  box-shadow: var(--glass-edge), 0 12px 32px rgb(var(--sh) / calc(0.3 * var(--shk)));
 }
 .mod-title { font: 400 26px/34px var(--display); overflow-wrap: anywhere; }
 .mod-page h3 { margin: 0; font: 400 18px/26px var(--display); }
 .mod-dim { color: var(--dim); font: 400 13px/20px var(--ui); }
 .ui-loading.mod-dim { padding: 48px 0; }
-.mod-note { margin: 0; color: #8FC79B; font: 400 13px/18px var(--ui); }
+.mod-note { margin: 0; color: var(--ok); font: 400 13px/18px var(--ui); }
 .mod-empty { padding: 40px 0; text-align: center; }
 .mod-stale { opacity: 0.55; transition: opacity 160ms; }
 /* Содержимое после индикатора загрузки и всё, что появляется в узкой колонке настроек, выплывает, а не возникает. */
@@ -80,29 +81,29 @@
 .mod-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .mod-row {
   width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; text-align: left;
-  border: 1px solid var(--line-soft); background: rgba(12, 16, 35, 0.5); transition: border-color 160ms, background 160ms;
+  border: 1px solid var(--line-soft); background: rgb(var(--panel) / 0.5); transition: border-color 160ms, background 160ms;
 }
-.pm-root button.mod-row:hover { border-color: var(--line); background: rgba(20, 26, 50, 0.7); }
+.pm-root button.mod-row:hover { border-color: var(--line); background: rgb(var(--panel) / 0.7); }
 .pm-root button.mod-row.on { border-color: var(--gold-line); background: rgba(199, 174, 127, 0.07); }
 .mod-row-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
 .mod-row-head b { font-weight: 400; min-width: 0; overflow-wrap: anywhere; }
 
 .mod-badge { flex: none; padding: 2px 10px; border-radius: 999px; font: 400 12px/20px var(--ui); border: 1px solid; white-space: nowrap; }
 .mod-badge.processing { color: var(--muted); border-color: var(--line); }
-.mod-badge.new { color: #9CC3F0; border-color: rgba(156, 195, 240, 0.4); }
+.mod-badge.new { color: var(--info); border-color: color-mix(in srgb, var(--info) 40%, transparent); }
 .mod-badge.review { color: var(--gold); border-color: var(--gold-line); }
 .mod-badge.rejected { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
-.mod-badge.published { color: #8FC79B; border-color: rgba(143, 199, 155, 0.4); }
+.mod-badge.published { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 
 .mod-pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 14px; }
 .pm-root .mod-pager button { padding: 8px 16px; }
 
 .mod-detail { display: flex; flex-direction: column; gap: 16px; }
-.mod-shot { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 16 / 9; background: #0C1023; }
+.mod-shot { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 16 / 9; background: var(--card); }
 .mod-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .mod-desc { color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
 .mod-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.mod-facts section { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 6px; border-radius: 14px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.02); }
+.mod-facts section { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 6px; border-radius: 14px; border: 1px solid var(--line-soft); background: rgb(var(--hi) / 0.02); }
 .mod-facts h4 { margin: 0 0 4px; }
 .mod-facts dl { margin: 0; font: 400 14px/20px var(--ui); }
 .mod-facts dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; }
@@ -132,7 +133,7 @@
 .mod-tl, .mod-tl ol { list-style: none; margin: 0; padding: 0; }
 .mod-tl { --x-day: 6px; --x-item: 30px; }
 .mod-tl > li { position: relative; }
-.pm-root .mod-tl-day { position: relative; padding: 10px 0 10px 28px; font: 400 17px/24px var(--display); color: #fff; }
+.pm-root .mod-tl-day { position: relative; padding: 10px 0 10px 28px; font: 400 17px/24px var(--display); color: var(--fg); }
 .mod-tl-day::before, .mod-tl-item::after {
   content: ''; position: absolute; width: 7px; height: 7px; margin-left: -3px; border-radius: 50%; background: var(--muted);
 }
@@ -151,15 +152,15 @@
 .mod-tl-item::before { content: ''; position: absolute; left: var(--x-item); top: 0; bottom: 0; width: 1px; background: var(--line); }
 .mod-tl > li:last-child .mod-tl-item:last-child::before { bottom: auto; height: 21px; }
 .mod-tl-item::after { left: var(--x-item); top: 18px; background: var(--dim); transition: background 160ms ease-out, box-shadow 160ms ease-out; }
-.mod-tl-item:hover { background: rgba(255, 255, 255, 0.035); }
+.mod-tl-item:hover { background: rgb(var(--hi) / 0.035); }
 .mod-tl-item:hover::after { background: var(--gold); box-shadow: 0 0 0 3px var(--gold-wash), 0 0 10px rgba(199, 174, 127, 0.6); }
 .mod-tl-item .mod-row-head b { color: var(--text-2); transition: color 160ms ease-out; }
-.mod-tl-item:hover .mod-row-head b { color: #fff; }
+.mod-tl-item:hover .mod-row-head b { color: var(--fg); }
 .mod-tl-item .mod-row-head { align-items: baseline; }
 .mod-tl-item time { flex: none; white-space: nowrap; }
 .mod-act { color: var(--gold-soft); }
 .mod-act.rejected { color: var(--danger); }
-.mod-act.published { color: #8FC79B; }
+.mod-act.published { color: var(--ok); }
 .mod-log-comment { color: var(--text-2); font: 400 14px/20px var(--ui); overflow-wrap: anywhere; }
 .mod-mod { flex-direction: row; align-items: center; gap: 14px; }
 .mod-grow-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -170,7 +171,7 @@
 .mod-status { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px; overflow-wrap: anywhere; }
 .mod-status b { font-weight: 400; color: var(--gold-soft); }
 .mod-dot { flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--danger); }
-.mod-dot.on { background: #8FC79B; box-shadow: 0 0 10px rgba(143, 199, 155, 0.6); }
+.mod-dot.on { background: var(--ok); box-shadow: 0 0 10px color-mix(in srgb, var(--ok) 60%, transparent); }
 .pm-root .mod-select select { padding: 8px 22px 8px 0; font-size: 14px; }
 
 @media (max-width: 1100px) {
@@ -201,25 +202,25 @@
 
 /* Метрики */
 .mod-metrics, .mod-metrics-body { display: flex; flex-direction: column; gap: 16px; }
-.mod-kpi, .mod-panel { display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.02); }
+.mod-kpi, .mod-panel { display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--line-soft); background: rgb(var(--hi) / 0.02); }
 .mod-panel { gap: 16px; padding: 18px 20px; }
 .mod-panel h2 { margin: 0; font-size: 16px; font-weight: 500; }
 .mod-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
 .mod-metrics-note { max-width: 72ch; }
 
 /* Изменение к прошлому периоду */
-.mod-delta { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; font: 500 13px/18px var(--ui); font-variant-numeric: tabular-nums; color: var(--muted); background: rgba(255, 255, 255, 0.05); white-space: nowrap; }
+.mod-delta { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px; font: 500 13px/18px var(--ui); font-variant-numeric: tabular-nums; color: var(--muted); background: rgb(var(--hi) / 0.05); white-space: nowrap; }
 .mod-delta svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.mod-delta.up { color: #8FC79B; background: rgba(143, 199, 155, 0.12); }
-.mod-delta.down { color: var(--danger); background: rgba(196, 111, 98, 0.14); }
+.mod-delta.up { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.mod-delta.down { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
 
 /* Главный блок: посетители и график */
 .mod-hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px 32px; flex-wrap: wrap; }
 .mod-hero-value { display: flex; align-items: center; gap: 12px; margin: 4px 0 2px; }
-.mod-hero-value b { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #fff; }
+.mod-hero-value b { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
 .mod-hero-side { display: flex; gap: 32px; margin: 0; }
 .mod-hero-side dd { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
-.mod-hero-side b { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; color: #fff; }
+.mod-hero-side b { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--fg); }
 .mod-chart { display: flex; flex-direction: column; gap: 8px; }
 .mod-chart-plot { position: relative; height: 220px; touch-action: pan-y; cursor: crosshair; }
 .mod-chart-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -232,7 +233,7 @@
 .mod-chart-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px var(--ink), 0 0 0 4px var(--gold-wash); pointer-events: none; }
 .mod-chart-tip { position: absolute; top: 0; margin-left: 12px; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--ink); white-space: nowrap; pointer-events: none; }
 .mod-chart-tip.flip { transform: translateX(calc(-100% - 24px)); }
-.mod-chart-tip b { font-weight: 500; color: #fff; }
+.mod-chart-tip b { font-weight: 500; color: var(--fg); }
 .mod-chart-axis { display: flex; justify-content: space-between; }
 
 /* Плитки */
@@ -245,7 +246,7 @@
 .mod-kpi-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--gold-wash); color: var(--gold); }
 .mod-kpi-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .mod-kpi-value { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.mod-kpi-value b { font-size: 28px; line-height: 34px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #fff; }
+.mod-kpi-value b { font-size: 28px; line-height: 34px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
 .mod-kpi-fill { height: 4px; border-radius: 2px; background: var(--line-soft); overflow: hidden; }
 .mod-kpi-fill i { display: block; height: 100%; border-radius: 2px; background: var(--gold); }
 
@@ -257,9 +258,9 @@
 .mod-flow-label:first-child, .mod-flow-band + .mod-flow-foot { border-left: 0; }
 .mod-flow-band { position: relative; height: 120px; }
 .mod-flow-band svg { display: block; width: 100%; height: 100%; }
-.mod-flow-pill { position: absolute; top: 50%; transform: translate(-50%, -50%); padding: 2px 10px; border-radius: 999px; background: var(--ink); border: 1px solid var(--line); font: 500 13px/18px var(--ui); color: #fff; font-variant-numeric: tabular-nums; }
+.mod-flow-pill { position: absolute; top: 50%; transform: translate(-50%, -50%); padding: 2px 10px; border-radius: 999px; background: var(--ink); border: 1px solid var(--line); font: 500 13px/18px var(--ui); color: var(--fg); font-variant-numeric: tabular-nums; }
 .mod-flow-foot { display: flex; align-items: baseline; gap: 8px; padding: 0 12px; font-variant-numeric: tabular-nums; }
-.mod-flow-foot b { font-size: 18px; font-weight: 500; color: #fff; }
+.mod-flow-foot b { font-size: 18px; font-weight: 500; color: var(--fg); }
 .mod-flow-drop { font-size: 13px; color: var(--danger); }
 
 /* Рейтинг событий */
@@ -269,7 +270,7 @@
 .mod-table td { text-align: right; padding: 10px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
 .mod-table th:first-child, .mod-table td:first-child { text-align: left; padding-left: 0; width: 24px; }
 .mod-table th:nth-child(2), .mod-table td:nth-child(2) { text-align: left; white-space: normal; min-width: 200px; }
-.mod-table b { font-weight: 500; color: #fff; }
+.mod-table b { font-weight: 500; color: var(--fg); }
 .mod-table a { color: var(--gold-soft); }
 .mod-rank-bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--line-soft); overflow: hidden; }
 .mod-rank-bar i { display: block; height: 100%; border-radius: 2px; background: var(--gold); }
@@ -287,7 +288,7 @@
   .mod-kpi-value b { font-size: 22px; line-height: 28px; }
 }
 
-.mod-page.pm-root { background: linear-gradient(110deg,var(--page-chrome),color-mix(in srgb, var(--page-surface) 91%, transparent)),url('/atlas/terrain/2/2/1.webp') center / cover; }
+.mod-page.pm-root { background: var(--page-surface); }
 .mod-side, .mod-card { backdrop-filter: var(--glass-blur); }
 .mod-card { border-radius: 24px; }
 .mod-row { background-color: color-mix(in srgb, var(--page-surface) 60%, transparent); }

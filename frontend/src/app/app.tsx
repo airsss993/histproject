@@ -2,6 +2,8 @@ import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { CookieNotice } from '../shared/ui/CookieNotice.tsx'
+import { IconDefs } from '../shared/ui/Icon3D.tsx'
+import '../shared/ui/theme.css'
 import '../pages/public/public.css'
 
 // Страницы грузятся отдельными чанками: карта (MapLibre) не попадает в первый экран.
@@ -20,6 +22,7 @@ const rootElement = document.getElementById('root');
     ReactDOM.createRoot(rootElement).render(
       <React.StrictMode>
         <BrowserRouter>
+          <IconDefs />
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Navigate to="/map" replace />} />

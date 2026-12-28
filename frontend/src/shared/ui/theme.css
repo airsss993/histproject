@@ -1,0 +1,123 @@
+/*
+  Токены двух тем. Тёмная - по умолчанию, светлая - html[data-atlas-theme="light"] (theme.ts).
+  Цвета пишутся через токены: rgb(var(--hi) / 6%) - подсветка поверхности (светлая на тёмном, синяя на светлом),
+  --tint - холодный подтон, --panel - подложка панели, --sh - тень, --b - фон страницы.
+*/
+:root {
+  --title: 'Prata', 'Tenor Sans', Georgia, serif;
+  --display: var(--title);
+  --b: 2 3 26;
+  --sb: 8 12 38;
+  --panel: 12 17 52;
+  --hi: 214 221 255;
+  --tint: 140 156 224;
+  --sh: 0 0 10;
+  --shk: 1;
+  --fg: #eef0fa;
+  --text-2: #d3d8f0;
+  --muted: #a7b0d6;
+  --dim: #98a2cb;
+  --ink: #141a3c;
+  --sea: #02031a;
+  --card: #0e1431;
+  --card-2: #1a2250;
+  --page-chrome: #080c26;
+  --page-surface: #141b45;
+  --line: #333d74;
+  --line-soft: rgb(174 186 240 / 16%);
+  --gold: #dcc596;
+  --gold-soft: #ecd9ae;
+  --gold-line: #a08a5c;
+  --gold-wash: rgb(199 174 127 / 15%);
+  --trace: #dcc596;
+  --dot: #fff;
+  --cta-bg: linear-gradient(180deg, #e2cfa3, #c7ae7f);
+  --cta-ink: #141a3c;
+  --cta-shadow: 0 10px 34px -10px #c7ae7f80;
+  --cta-hover: 0 12px 44px -8px #c7ae7fb3;
+  --quiet-bg: #8c9ce01f;
+  --quiet-hover: #8c9ce038;
+  --quiet-edge: #aebaf02e;
+  --quiet-ink: #e6e9f8;
+  --off-bg: #8c9ce014;
+  --off-ink: #8790b8;
+  --danger: #f0a196;
+  --danger-text: #f6cdc6;
+  --ok: #8fcfa6;
+  --warn: #e0c07d;
+  --info: #a8c6f5;
+  --photo: saturate(.4) brightness(.6);
+  --glass-bg: linear-gradient(180deg, rgb(150 168 240 / 20%), rgb(90 108 190 / 10%));
+  --glass-dense: linear-gradient(180deg, rgb(150 168 240 / 13%), rgb(90 108 190 / 6%)), rgb(9 13 42 / 88%);
+  --glass-edge: inset 0 1px 0 rgb(214 221 255 / 28%);
+  --glass-blur: blur(18px) saturate(1.5);
+  --rim: rgb(174 186 240 / 17%);
+  --rim-in: rgb(174 186 240 / 17%);
+  --rim-gold: linear-gradient(120deg, #dcc596b3 0, #c7ae7f66 22%, #8194ae40 55%, #8194ae33 100%);
+  --shadow: 0 18px 40px -12px rgb(0 0 10 / 70%);
+  --atlas-bg:
+    radial-gradient(1100px 620px at 78% -8%, #1c2560 0, transparent 70%),
+    radial-gradient(760px 560px at 0 38%, #12183f 0, transparent 72%),
+    #02031a;
+  --cover-bg:
+    radial-gradient(#93a6ff40 1px, #0000 1.3px) 0 0 / 9px 9px,
+    radial-gradient(90% 90% at 70% 10%, #33408c, #11173b 60%, #090d28);
+  --mono: ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  color-scheme: dark;
+}
+:root[data-atlas-theme="light"] {
+  --b: 234 238 247;
+  --sb: 246 248 253;
+  --panel: 255 255 255;
+  --hi: 23 32 74;
+  --tint: 68 84 150;
+  --sh: 23 32 74;
+  --shk: 0.45;
+  --fg: #17204a;
+  --text-2: #2f3a68;
+  --muted: #4d5884;
+  --dim: #56618c;
+  --ink: #fff;
+  --sea: #a9b9dc;
+  --card: #fff;
+  --card-2: #e6ebf7;
+  --page-chrome: #f6f8fd;
+  --page-surface: #fff;
+  --line: #b9c3df;
+  --line-soft: rgb(23 32 74 / 14%);
+  --gold: #80591c;
+  --gold-soft: #75500f;
+  --gold-line: #b48f52;
+  --gold-wash: rgb(199 174 127 / 24%);
+  --trace: #96692a;
+  --dot: #80591c;
+  --cta-bg: linear-gradient(180deg, #2c3872, #1b2452);
+  --cta-ink: #fff;
+  --cta-shadow: 0 12px 28px -12px #17204a8c;
+  --cta-hover: 0 14px 34px -10px #17204aa6;
+  --quiet-bg: #ffffffb3;
+  --quiet-hover: #fff;
+  --quiet-edge: #17204a1f;
+  --quiet-ink: #17204a;
+  --off-bg: #17204a12;
+  --off-ink: #5d678f;
+  --danger: #a83a2c;
+  --danger-text: #8f2f22;
+  --ok: #23704a;
+  --warn: #7b5a10;
+  --info: #2a56a0;
+  --photo: saturate(.5);
+  --glass-bg: linear-gradient(180deg, #ffffffc9, #ffffff80);
+  --glass-dense: linear-gradient(180deg, #fffffff2, #f6f8fde6);
+  --glass-edge: inset 0 1px 0 #fff;
+  --rim: #17204a1a;
+  --rim-in: #17204a24;
+  --rim-gold: linear-gradient(120deg, #96773fb3 0, #c7ae7f66 22%, #17204a26 55%, #17204a1f 100%);
+  --shadow: 0 14px 32px -14px #17204a66;
+  --atlas-bg:
+    radial-gradient(1100px 620px at 78% -8%, #fff 0, transparent 70%),
+    radial-gradient(760px 560px at 0 38%, #dfe6f6 0, transparent 72%),
+    #eaeef7;
+  color-scheme: light;
+}

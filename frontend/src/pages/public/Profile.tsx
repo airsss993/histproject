@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HeaderNav, Logo, ROMAN, useIsMobile } from './PublicMap.tsx'
-import { PinShape } from './MapView.tsx'
+import { Icon3D } from '../../shared/ui/Icon3D.tsx'
 import { NotFound } from './NotFound.tsx'
 import { StarButton, Views } from './Star.tsx'
 import { Avatar } from '../../shared/ui/Avatar.tsx'
@@ -72,7 +72,7 @@ const span = (works: Work[]) => {
   return from === to ? `${from} век` : `${from}-${to} век`
 }
 
-// События автора на шкале веков: та же капля, что стоит на карте, на своём годе.
+// События автора на шкале веков: иконка типа на своём годе.
 const Timeline: React.FC<{ works: Work[] }> = ({ works }) => (
   <div className="pf-rail" aria-hidden="true">
     <div className="pf-rail-pins">
@@ -80,8 +80,8 @@ const Timeline: React.FC<{ works: Work[] }> = ({ works }) => (
         const year = Math.min(RAIL_TO, Math.max(RAIL_FROM, yearOfWork(work)))
         return (
           <span key={work.publicId} className="pf-pin" style={{ left: `${((year - RAIL_FROM) / (RAIL_TO - RAIL_FROM)) * 100}%` }}
-            title={`${work.title} · ${formatDate(work.eventDate)}`}>
-            <svg viewBox="0 0 64 64" width="16" height="16"><PinShape type={work.eventType} size={16} /></svg>
+            title={`${work.title}, ${formatDate(work.eventDate)}`}>
+            <Icon3D name={work.eventType} size={26} />
           </span>
         )
       })}
