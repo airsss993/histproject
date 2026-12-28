@@ -369,6 +369,16 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
   ]
   const anchorIds = cards.map(c => c.key).join()
 
+  // Маршрут от прошлого события к выбранному: дуга прорисовывается и гаснет. На паузе между ними id пропадает из адреса - прошлый помним.
+  const [route, setRoute] = useState<{ from: number; to: number } | null>(null)
+  const lastSelected = useRef(selectedId)
+  useEffect(() => {
+    const from = lastSelected.current
+    if (selectedId === null || from === selectedId) return
+    lastSelected.current = selectedId
+    setRoute(from !== null && interactive ? { from, to: selectedId } : null)
+  }, [selectedId, interactive])
+
   // Выбранное под панелью или за краем экрана подвозим в середину свободной части карты.
   useEffect(() => {
     const map = mapRef.current!
@@ -391,7 +401,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     const map = mapRef.current
     const pts: (P & { active: boolean })[] = [], clusters: { x: number; y: number; members: P[] }[] = []
     const anchors = new Map<number, { x: number; y: number }>()
-    if (!map) return { pins: pts, clusters, anchors, width: 0, height: 0, sides: new Map<number, 'left' | 'right'>() }
+    if (!map) return { pins: pts, clusters, anchors, width: 0, height: 0, sides: new Map<number, 'left' | 'right'>(), arc: '' }
     const wanted = new Set(anchorIds.split(',').map(Number))
     const { width, height } = map.getContainer().getBoundingClientRect()
     const center = map.getCenter().lng
@@ -399,6 +409,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     const world = 512 * 2 ** zoom
     const onScreen = (x: number, y: number) => x >= -CELL && y >= -CELL && x <= width + CELL && y <= height + CELL
     const cells = new Map<string, P[]>()
+    const ends: ({ x: number; y: number } | undefined)[] = []
     for (const e of events) {
       // Берём копию мира, ближайшую к центру, иначе метки у 180-го меридиана уезжают за экран.
       const lng = e.longitude + 360 * Math.round((center - e.longitude) / 360)
@@ -406,6 +417,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
       if (globe && hidden(map, lng, e.latitude)) continue
       const { x, y } = map.project([lng, e.latitude])
       if (wanted.has(e.id)) anchors.set(e.id, { x, y })
+      if (e.id === route?.from) ends[0] = { x, y }
+      if (e.id === route?.to) ends[1] = { x, y }
       const pt = { e, x, y, lng, active: isActive(e) }
       pts.push(pt)
       if (!pt.active) continue
@@ -428,10 +441,13 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
     // иначе соседняя отфильтрованная метка перекрывает её вместе с кольцом.
     const sel = pins.findIndex(p => p.e.id === selectedId)
     if (sel >= 0) pins.push(...pins.splice(sel, 1))
-    return { pins, clusters, anchors, width, height, sides: yearSides(pins, clusters, selectedId) }
+    const [a, b] = ends
+    // Дуга выгнута вверх, как линия перелёта.
+    const arc = a && b ? `M${a.x},${a.y} Q${(a.x + b.x) / 2},${(a.y + b.y) / 2 - Math.hypot(b.x - a.x, b.y - a.y) * 0.28} ${b.x},${b.y}` : ''
+    return { pins, clusters, anchors, width, height, sides: yearSides(pins, clusters, selectedId), arc }
     // tick - перерисовка при движении карты.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, isActive, tick, selectedId, anchorIds, globe])
+  }, [events, isActive, tick, selectedId, anchorIds, globe, route])
 
   // Долготы уже подогнаны к видимой копии мира, иначе группа через 180-й меридиан растянется на весь мир.
   const zoomToCluster = (members: { e: HistEvent; lng: number }[]) => {
@@ -453,6 +469,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
         <defs><radialGradient id="pm-dot-glow">
           <stop offset="0.2" stopColor="#c7ae7f" stopOpacity="0.55" /><stop offset="1" stopColor="#c7ae7f" stopOpacity="0" />
         </radialGradient></defs>
+        {route && view.arc && <path key={`${route.from}-${route.to}`} className="pm-route" d={view.arc} pathLength={1} onAnimationEnd={() => setRoute(null)} />}
         {view.clusters.map(c => (
           <g key={`c${c.members[0].e.id}`} transform={`translate(${c.x},${c.y})`} {...button(() => zoomToCluster(c.members))}
             className="pm-hit pm-appear" aria-label={`${c.members.length} событий, приблизить`}>
