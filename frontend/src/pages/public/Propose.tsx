@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { GLYPH, MapView, TYPE_COLOR, type MapHandle } from './MapView.tsx'
+import { Icon3D } from '../../shared/ui/Icon3D.tsx'
+import { MapView, type MapHandle } from './MapView.tsx'
 import { Presence } from './presence.tsx'
 import { geocode, MAX_ARCHIVE_MB, submitProposal, track, TYPE_LABEL, TYPES, zipHasRootIndex, type EventType, type Place, type User } from './api.ts'
 import { Check } from '../../shared/ui/Field.tsx'
@@ -24,7 +25,7 @@ const FIELDS: Field[] = ['type', 'title', 'date', 'description', 'place', 'archi
 
 // Шаги мастера. icon - путь 24x24 для плитки в шапке карточки.
 const STEPS: { fields: Field[]; title: string; sub: string; icon: string }[] = [
-  { fields: ['type'], title: 'Какое это событие?', sub: 'От типа зависят цвет и значок метки на карте',
+  { fields: ['type'], title: 'Какое это событие?', sub: 'Тип показан значком в карточке и в списке событий',
     icon: 'M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8.5 8.5-9 9Z M8 8.5v.01' },
   { fields: ['title', 'date', 'description'], title: 'О событии', sub: 'Название, дата и пара предложений о том, что произошло',
     icon: 'M5 6h14 M5 10h14 M5 14h14 M5 18h9' },
@@ -374,12 +375,10 @@ export const ProposeModal: React.FC<{
             <div className="pp-choices" role="radiogroup" aria-label="Тип события">
               {TYPES.map(t => (
                 <button key={t} type="button" role="radio" aria-checked={d.type === t}
-                  className={`pp-choice${d.type === t ? ' on' : ''}`} style={{ '--c': TYPE_COLOR[t] } as React.CSSProperties}
+                  className={`pp-choice${d.type === t ? ' on' : ''}`}
                   onClick={() => { set('type', t, 'type'); go(1) }}>
                   <span className="pp-choice-icon">
-                    <svg viewBox="18 9.5 28 28" aria-hidden fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-                      {GLYPH[t].map(p => <path key={p} d={p} />)}
-                    </svg>
+                    <Icon3D name={t} size={40} />
                   </span>
                   <span className="pm-grow">
                     <span className="pp-choice-title">{TYPE_LABEL[t]}</span>

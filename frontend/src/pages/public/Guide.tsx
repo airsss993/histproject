@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Logo, useIsMobile } from './PublicMap.tsx'
+import { Logo, useIsMobile } from './Header.tsx'
+import { Relic } from './Relic.tsx'
 import { MAX_ARCHIVE_MB } from './api.ts'
 import './public.css'
 import './about.css'
@@ -163,6 +164,8 @@ const BlockView: React.FC<{ b: Block }> = ({ b }) => {
   )
 }
 
+const place = (w: number, h: number) => ({ x: w * 0.5, y: h * 0.5, size: Math.min(w, h) * 0.46 })
+
 export const Guide: React.FC = () => {
   const navigate = useNavigate()
   const mobile = useIsMobile()
@@ -211,6 +214,7 @@ export const Guide: React.FC = () => {
 
       <main className="pm-guide-main">
         <section className="pm-guide-hero">
+          {!mobile && <div className="pm-guide-relic"><Relic name="basil" layout={place} /></div>}
           <Tag>Инструкция</Tag>
           <h1>Как сделать сайт о событии</h1>
           <p className="pm-guide-lead">

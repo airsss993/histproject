@@ -2,9 +2,9 @@
 .pm-root.pp-page {
   z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
   width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0;
-  background: rgba(1, 0, 17, 0.5);
+  background: rgb(var(--b) / 0.5);
   backdrop-filter: blur(2px);
-  animation: pm-fade 180ms ease-out; --ok: #7FA98A; --warn: #C1A97B; --field: #0C1023;
+  animation: pm-fade 180ms ease-out; --field: var(--card);
 }
 .pm-root.pp-page:not([open]) { display: none; }
 .pp-page::backdrop { background: transparent; }
@@ -15,7 +15,7 @@
   /* Стекло: карта просвечивает размытой, верхняя кромка светлее. */
   background: var(--glass-dense);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-edge), 0 30px 90px rgba(3, 8, 22, 0.65);
+  box-shadow: var(--glass-edge), 0 30px 90px rgb(var(--sh) / calc(0.65 * var(--shk)));
   animation: pm-in 340ms var(--ease-out); /* без transition ширины: карта на шаге места должна создаваться уже в итоговом размере */
 }
 .pp-card.wide { width: min(760px, 100%); }
@@ -52,28 +52,30 @@
   --c: var(--gold); position: relative; width: 84px; height: 80px; margin-bottom: 24px;
   animation: pp-hero-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* Золото светлой темы рассчитано на текст, на пластине оно бурое. */
+:where(:root[data-atlas-theme="light"]) .pp-hero { --c: #e0ad4b; }
 .pp-hero.ok { --c: var(--ok); }
 .pp-hero.bad { --c: var(--danger); }
 .pp-hero.warn { --c: var(--warn); }
 .pp-hero-back {
   position: absolute; right: 0; top: 0; width: 50px; height: 50px; border-radius: 15px; transform: rotate(14deg);
-  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 55%, #010011));
+  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 55%, rgb(var(--b))));
 }
 .pp-hero-glass {
   position: absolute; left: 0; bottom: 0; width: 66px; height: 66px; border-radius: 20px; display: grid; place-items: center;
-  color: rgba(255, 255, 255, 0.94);
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.1));
+  color: rgb(var(--hi) / 0.94);
+  background: linear-gradient(150deg, rgb(var(--hi) / 0.2), rgb(var(--hi) / 0.05) 50%, rgb(var(--hi) / 0.1));
   backdrop-filter: blur(9px) saturate(170%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 16px 32px rgba(0, 0, 20, 0.5);
+  box-shadow: inset 0 1px 0 rgb(var(--hi) / 0.3), 0 16px 32px rgb(var(--sh) / calc(0.5 * var(--shk)));
 }
 /* Кромка-блик: светлая в верхнем левом углу, гаснет к середине, слабо загорается снизу справа. */
 .pp-hero-glass::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0.04) 70%, rgba(255, 255, 255, 0.28));
+  background: linear-gradient(145deg, rgb(var(--hi) / 0.6), rgb(var(--hi) / 0.06) 40%, rgb(var(--hi) / 0.04) 70%, rgb(var(--hi) / 0.28));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.pp-hero .pp-glyph { width: 30px; height: 30px; filter: drop-shadow(0 1px 1px rgba(0, 0, 20, 0.35)); }
+.pp-hero .pp-glyph { width: 30px; height: 30px; filter: drop-shadow(0 1px 1px rgb(var(--sh) / calc(0.35 * var(--shk)))); }
 @keyframes pp-hero-in { from { opacity: 0; transform: scale(0.85); } }
 .pp-glyph { width: 18px; height: 18px; flex: none; }
 .pp-glyph.back { transform: scaleX(-1); }
@@ -88,13 +90,13 @@
 /* Кнопки низа: обводка, иконка в своей плашке. Главная - золотая плашка. */
 .pm-root .pp-nav {
   display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 20px 0 10px; border-radius: 16px;
-  border: 1px solid var(--line-soft); background: rgba(12, 16, 35, 0.6); color: var(--text-2); font: 400 16px var(--ui);
+  border: 1px solid var(--line-soft); background: rgb(var(--panel) / 0.6); color: var(--text-2); font: 400 16px var(--ui);
   transition: border-color 160ms ease-out, color 160ms ease-out, background 160ms ease-out;
 }
-.pm-root .pp-nav:hover { border-color: var(--gold-line); color: #fff; }
+.pm-root .pp-nav:hover { border-color: var(--gold-line); color: var(--fg); }
 .pp-chip {
   width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center;
-  background: rgba(129, 148, 174, 0.14); color: var(--muted);
+  background: rgb(var(--tint) / 0.14); color: var(--muted);
   transition: background 160ms ease-out, color 160ms ease-out;
 }
 .pp-chip .pp-glyph { width: 16px; height: 16px; }
@@ -108,16 +110,15 @@
 .pp-chip .pp-glyph.back { transform: scaleX(-1); }
 .pm-root .pp-nav:not(.pp-next):hover .pp-chip .pp-glyph.back { transform: scaleX(-1) translateX(2px); }
 
-/* Выбор типа: цвет типа только у глифа, он же цвет метки на карте. */
+/* Выбор типа */
 .pp-choices { display: flex; flex-direction: column; gap: 4px; }
 .pm-root .pp-choice {
   display: flex; align-items: center; gap: 16px; width: 100%; padding: 14px 12px 14px 16px; border-radius: 16px; text-align: left;
   border: 1px solid transparent; transition: background 160ms ease-out, border-color 160ms ease-out;
 }
-.pm-root .pp-choice:hover, .pm-root .pp-choice.on { background: rgba(129, 148, 174, 0.06); border-color: var(--line-soft); }
-.pp-choice-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; color: var(--c); }
-.pp-choice-icon svg { width: 28px; height: 28px; }
-.pp-choice-title { display: block; font: 400 18px/26px var(--ui); color: #fff; }
+.pm-root .pp-choice:hover, .pm-root .pp-choice.on { background: rgb(var(--tint) / 0.06); border-color: var(--line-soft); }
+.pp-choice-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; }
+.pp-choice-title { display: block; font: 400 18px/26px var(--ui); color: var(--fg); }
 .pp-choice-sub { display: block; font: 400 14px/22px var(--ui); color: var(--dim); }
 .pp-arrow {
   width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center;
@@ -134,7 +135,7 @@
   max-height: 260px; overflow-y: auto; border-radius: 8px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
 }
 .pm-root .pp-places button { width: 100%; padding: 8px 10px; border-radius: 6px; text-align: left; font: 400 14px/20px var(--ui); color: var(--text-2); overflow-wrap: anywhere; }
-.pm-root .pp-places button:hover { background: var(--gold-wash); color: #fff; }
+.pm-root .pp-places button:hover { background: var(--gold-wash); color: var(--fg); }
 .pp-map { position: relative; height: 320px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
 .pp-map.bad { border-color: var(--danger); }
 .pp-coord { margin-top: 10px; font: 400 13px/20px var(--mono); color: var(--dim); }
@@ -142,7 +143,7 @@
 
 /* Поля */
 .pp-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.pp-label { font: 500 12px/16px var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.pp-label { font: 500 14px/20px var(--ui); color: var(--muted); }
 .pp-label.bad { color: var(--danger); }
 .pm-root .pm-field .pp-area { height: 92px; min-height: 92px; max-height: 320px; }
 .pm-root .pm-field .pp-picker { position: absolute; right: 0; bottom: 0; flex: none; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; }
@@ -162,37 +163,37 @@
 /* Карточка архива по референсу upload-карточки: документ с плашкой, панель статуса, светящаяся полоса. */
 .pp-upload {
   --c: var(--gold); position: relative; padding: 22px; border-radius: 22px; border: 1px solid var(--line-soft);
-  background: rgba(12, 16, 35, 0.7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: rgb(var(--panel) / 0.7); box-shadow: inset 0 1px 0 rgb(var(--hi) / 0.06);
   animation: pm-in 220ms ease-out;
 }
 .pp-upload.ok { --c: var(--ok); }
 .pp-upload.bad { --c: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
-.pm-root .pp-upload-x { position: absolute; top: 14px; right: 14px; background: rgba(129, 148, 174, 0.1); }
+.pm-root .pp-upload-x { position: absolute; top: 14px; right: 14px; background: rgb(var(--tint) / 0.1); }
 .pp-upload-file { display: flex; align-items: center; gap: 22px; padding-right: 40px; }
 .pp-doc { position: relative; width: 56px; height: 70px; flex: none; margin-left: 10px; }
 .pp-doc svg { width: 100%; height: 100%; overflow: visible; }
-.pp-doc path { fill: rgba(129, 148, 174, 0.08); stroke: rgba(129, 148, 174, 0.35); stroke-width: 1; }
-.pp-doc path.fold { fill: rgba(129, 148, 174, 0.16); }
+.pp-doc path { fill: rgb(var(--tint) / 0.08); stroke: rgb(var(--tint) / 0.35); stroke-width: 1; }
+.pp-doc path.fold { fill: rgb(var(--tint) / 0.16); }
 .pp-doc-tag {
   position: absolute; left: -12px; bottom: 10px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line);
-  background: #1B233D; box-shadow: 0 4px 14px rgba(0, 0, 20, 0.6); font: 500 12px/18px var(--mono); letter-spacing: 0.08em; color: var(--text-2);
+  background: var(--card-2); box-shadow: 0 4px 14px rgb(var(--sh) / calc(0.6 * var(--shk))); font: 500 12px/18px var(--mono); letter-spacing: 0.08em; color: var(--text-2);
 }
-.pp-file-name { display: block; font: 400 19px/26px var(--ui); color: #fff; overflow-wrap: anywhere; }
+.pp-file-name { display: block; font: 400 19px/26px var(--ui); color: var(--fg); overflow-wrap: anywhere; }
 .pp-file-size { display: block; margin-top: 2px; font: 400 15px/22px var(--ui); color: var(--dim); }
 
-.pp-upload-panel { margin-top: 20px; padding: 14px 18px 16px; border-radius: 16px; background: rgba(1, 0, 20, 0.75); border: 1px solid var(--line); }
+.pp-upload-panel { margin-top: 20px; padding: 14px 18px 16px; border-radius: 16px; background: rgb(var(--b) / 0.75); border: 1px solid var(--line); }
 .pp-upload-row { display: flex; align-items: center; gap: 10px; font: 400 15px/22px var(--ui); color: var(--text-2); }
 .pp-upload.bad .pp-upload-row { color: var(--danger); align-items: flex-start; }
 .pp-upload-row .pp-glyph { color: var(--c); }
 .pp-upload.bad .pp-upload-row .pp-glyph { margin-top: 2px; }
-.pp-upload-value { font: 400 15px/22px var(--ui); color: #fff; white-space: nowrap; }
-.pp-spin { width: 18px; height: 18px; flex: none; border-radius: 999px; border: 2px solid rgba(129, 148, 174, 0.25); border-top-color: var(--gold-soft); animation: pp-spin 0.8s linear infinite; }
+.pp-upload-value { font: 400 15px/22px var(--ui); color: var(--fg); white-space: nowrap; }
+.pp-spin { width: 18px; height: 18px; flex: none; border-radius: 999px; border: 2px solid rgb(var(--tint) / 0.25); border-top-color: var(--gold-soft); animation: pp-spin 0.8s linear infinite; }
 @keyframes pp-spin { to { transform: rotate(360deg); } }
-.pp-track { position: relative; height: 4px; margin-top: 12px; border-radius: 999px; background: rgba(129, 148, 174, 0.14); }
+.pp-track { position: relative; height: 4px; margin-top: 12px; border-radius: 999px; background: rgb(var(--tint) / 0.14); }
 .pp-track i {
   position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 999px;
   transform-origin: left center; transition: transform 160ms linear;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #fff), #fff);
+  background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 60%, var(--fg)));
   box-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent);
 }
 .pp-track.busy i { width: 35%; animation: pp-busy 1.1s ease-in-out infinite alternate; }
@@ -234,4 +235,3 @@
 .pp-page.mobile .pp-file-name { font-size: 17px; line-height: 24px; }
 
 .pm-root.pp-page { background: color-mix(in srgb, var(--page-chrome) 45%, transparent); --field: var(--page-chrome); }
-.pp-card { background: var(--glass-bg); }

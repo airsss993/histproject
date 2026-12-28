@@ -3,7 +3,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   overflow-y: auto; overflow-x: hidden;
   background: var(--atlas-bg);
-  --field-rim: rgba(255, 255, 255, 0.09);
+  --field-rim: rgb(var(--hi) / 0.09);
 }
 .au-side { position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 0 28px 28px; }
 .au-header { height: 84px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -14,13 +14,13 @@
   border-radius: 32px; overflow: hidden;
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-edge), 0 28px 76px rgba(3, 8, 22, 0.52);
+  box-shadow: var(--glass-edge), 0 28px 76px rgb(var(--sh) / calc(0.52 * var(--shk)));
   animation: pm-in 420ms var(--ease-out) backwards;
 }
 /* Кромка: светлее у верхних углов, почти гаснет к низу. */
 .au-card::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: linear-gradient(170deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08) 30%, rgba(255, 255, 255, 0.04) 70%, rgba(255, 255, 255, 0.12));
+  background: linear-gradient(170deg, rgb(var(--hi) / 0.34), rgb(var(--hi) / 0.08) 30%, rgb(var(--hi) / 0.04) 70%, rgb(var(--hi) / 0.12));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
@@ -68,12 +68,12 @@
 .pm-root .au-code input::selection { background: transparent; }
 .au-digit {
   position: relative; height: 64px; border-radius: 16px; display: grid; place-items: center;
-  border: 1px solid var(--field-rim); background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.015));
-  font: 400 26px/1 var(--display); color: #fff; transition: border-color 200ms ease-out, background 200ms ease-out;
+  border: 1px solid var(--field-rim); background: linear-gradient(180deg, rgb(var(--hi) / 0.035), rgb(var(--hi) / 0.015));
+  font: 400 26px/1 var(--display); color: var(--fg); transition: border-color 200ms ease-out, background 200ms ease-out;
 }
-.au-digit.full { border-color: rgba(255, 255, 255, 0.14); }
+.au-digit.full { border-color: rgb(var(--hi) / 0.14); }
 /* Мигающий курсор в пустой активной клетке. */
-.au-digit.on:empty { background-image: linear-gradient(#fff, #fff); background-size: 1.5px 26px; background-position: center; background-repeat: no-repeat; animation: au-caret 1s steps(1) infinite; }
+.au-digit.on:empty { background-image: linear-gradient(var(--fg), var(--fg)); background-size: 1.5px 26px; background-position: center; background-repeat: no-repeat; animation: au-caret 1s steps(1) infinite; }
 @keyframes au-caret { 50% { background-size: 0 0; } }
 .au-code.bad .au-digit { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
 .pm-root .au-step > .pm-error-box { margin-top: 14px; }
@@ -107,22 +107,18 @@
 }
 .au-consent { margin-top: 18px; }
 
-.au-page .au-side { background: linear-gradient(138deg,#192f26ec,#172a2088),url('/atlas/terrain/2/2/1.webp') center / cover; }
 .au-card { border: 1px solid; border-color: var(--rim); }
 .au-card::after { opacity: .36; }
 
-.pm-root.au-page { display: block; isolation: isolate; background: var(--page-surface); }
-.au-archive { position: fixed; z-index: -1; inset: 0; margin: 0; background: linear-gradient(90deg,color-mix(in srgb, var(--page-chrome) 78%, transparent),transparent 65%),url('/atlas/tobolsk.webp') center 55% / cover; }
-.au-archive figcaption { position: absolute; right: 32px; bottom: 30px; border: 1px solid; border-color: var(--rim); border-radius: 16px; padding: 15px 20px; background: var(--glass-bg); backdrop-filter: var(--glass-blur); font: 24px var(--display); }
-.au-archive figcaption span { display: block; font: 13px var(--ui); margin-top: 4px; }
+.pm-root.au-page { display: block; isolation: isolate; background: var(--atlas-bg); }
+.au-relic { position: fixed; z-index: -1; inset: 0; margin: 0; }
 .au-page .au-side { background: none; }
 .au-page .au-header { padding-inline: 4px; }
-.au-header .pm-btn-text, .au-header .pm-logo { border: 1px solid; border-color: var(--rim); background: var(--glass-bg); border-radius: 16px; padding: 6px 12px; backdrop-filter: var(--glass-blur); }
+.au-header .pm-btn-text, .au-header .pm-logo { border: 1px solid; border-color: var(--rim); background: var(--glass-dense); border-radius: 999px; padding: 6px 16px; backdrop-filter: var(--glass-blur); }
 .au-header .pm-logo-mark { height: 34px; }
 .au-page .au-center { justify-items: start; padding-inline: clamp(0px,5vw,86px); }
 .au-page .au-card { background: var(--glass-dense); }
 .au-page .au-title,.au-page .au-sub { text-align: left; }
 @media (max-width: 760px) {
   .au-page .au-center { justify-items: center; padding-inline: 0; }
-  .au-archive figcaption { display: none; }
 }

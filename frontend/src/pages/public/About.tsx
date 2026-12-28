@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Logo, useIsMobile } from './PublicMap.tsx'
-import { MapView } from './MapView.tsx'
+import { Logo, useIsMobile } from './Header.tsx'
+import { project } from './particles.ts'
+import { Relic } from './Relic.tsx'
 import { fetchAllEvents, MAX_ARCHIVE_MB, yearOf, type HistEvent } from './api.ts'
 import './public.css'
 import './about.css'
@@ -53,7 +54,7 @@ const plural = (n: number) => {
   const d = n % 10, h = n % 100
   return d === 1 && h !== 11 ? 'событие' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? 'события' : 'событий'
 }
-const always = () => true
+const wide = (w: number, h: number) => ({ x: w / 2, y: h / 2, size: Math.min(w * 0.45, h * 0.84) })
 
 const Tag: React.FC<{ children: string }> = ({ children }) => (
   <div className="pm-about-tag"><span>{children}</span><i /></div>
@@ -85,6 +86,7 @@ export const About: React.FC = () => {
   }, [])
   const previews = events.filter(e => e.previewImageUrl && !brokenPreviews.includes(e.id)).sort((a, b) => b.id - a.id)
   const latest = previews[0]
+  const stars = useMemo(() => events.map(e => project(e.longitude, e.latitude)), [events])
   const skipPreview = (id: number) => setBrokenPreviews(ids => ids.includes(id) ? ids : [...ids, id])
   const propose = () => navigate('/map?propose=1')
 
@@ -109,8 +111,7 @@ export const About: React.FC = () => {
             </Link>
           </div>
           <div className="pm-about-hero-map">
-            <MapView events={events} isActive={always} selectedId={null} onSelect={id => navigate(`/map?event=${id}`)}
-              pad={24} labels={false} sea="#101831" interactive={false} />
+            <Relic name="russia" stars={stars} layout={wide} />
             {events.length > 0 && <span className="pm-about-chip pm-glass">{events.length} {plural(events.length)} на карте</span>}
           </div>
         </section>
