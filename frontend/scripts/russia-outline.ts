@@ -45,7 +45,45 @@ for (const r of rings) {
     line.push(r[i])
   }
 }
-// Обрывки щелей в пару отрезков - мусор, а не берег.
-const kept = lines.filter(l => l.length > 4)
+// Регионы хранят границу кусками. Куски, чьи концы рядом, сшиваем, иначе на стыках видны разрывы.
+const JOIN = 0.12
+const dist = (a: Position, b: Position) => Math.hypot((a[0] - b[0]) * Math.cos((a[1] * Math.PI) / 180), a[1] - b[1])
+const pool = lines.filter(l => l.length > 2)
+const joined: Position[][] = []
+while (pool.length) {
+  let line = pool.pop()!
+  for (;;) {
+    let best = JOIN, at = -1, turn = 0
+    if (dist(line[0], line[line.length - 1]) > JOIN) pool.forEach((l, i) => {
+      const [s, e, a, b] = [line[0], line[line.length - 1], l[0], l[l.length - 1]]
+      ;[dist(e, a), dist(e, b), dist(s, b), dist(s, a)].forEach((d, t) => { if (d < best) { best = d; at = i; turn = t } })
+    })
+    if (at < 0) break
+    const [next] = pool.splice(at, 1)
+    if (turn === 1 || turn === 3) next.reverse()
+    line = turn < 2 ? [...line, ...next] : [...next, ...line]
+  }
+  joined.push(line)
+}
+// Углы срезаем (Чайкин): исходная граница огрублена до отрезков в 4-5 км и без этого выглядит рваной.
+const smooth = (l: Position[]): Position[] => {
+  const closed = dist(l[0], l[l.length - 1]) < 1e-6
+  const cut = l.slice(1).flatMap((b, i) => { const a = l[i]; return [0.25, 0.75].map(t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) })
+  return closed ? [...cut, cut[0]] : [l[0], ...cut, l[l.length - 1]]
+}
+// Лишние точки на почти прямых участках (допуск около 300 м).
+const thin = (l: Position[]): Position[] => {
+  if (l.length < 3) return l
+  const [a, b] = [l[0], l[l.length - 1]], k = Math.cos((a[1] * Math.PI) / 180), [dx, dy] = [(b[0] - a[0]) * k, b[1] - a[1]], len = Math.hypot(dx, dy)
+  let far = 0, at = 0
+  for (let i = 1; i < l.length - 1; i++) {
+    const [x, y] = [(l[i][0] - a[0]) * k, l[i][1] - a[1]], d = len ? Math.abs(x * dy - y * dx) / len : Math.hypot(x, y)
+    if (d > far) { far = d; at = i }
+  }
+  return far > 0.003 ? [...thin(l.slice(0, at + 1)).slice(0, -1), ...thin(l.slice(at))] : [a, b]
+}
+const round = (l: Position[]) => l.map(([x, y]) => [+x.toFixed(3), +y.toFixed(3)])
+// Обрывки щелей в пару отрезков - мусор, а не граница.
+const kept = joined.filter(l => l.length > 4).map(l => round(thin(smooth(smooth(l)))))
 console.log(`линий ${kept.length} из ${lines.length}, точек ${kept.flat().length}`)
 writeFileSync(file('russia-outline.geojson'), JSON.stringify({ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: kept } }))

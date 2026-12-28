@@ -34,8 +34,7 @@ const terrainPaint = (sea: string, light: boolean) => {
     'city-label': label(light ? '#38446f' : '#a7b0d6'),
     'village-label': label(light ? '#4d5884' : '#8f9ac8'),
     russia: { 'fill-color': light ? '#fbfaf7' : '#182150' },
-    'russia-inner': { 'line-color': light ? '#e8cf9d' : '#4a5a9c', 'line-opacity': light ? 0.5 : 0.42 },
-    'russia-glow': { 'line-color': light ? '#c99a4a' : '#c7ae7f', 'line-opacity': light ? 0.4 : 0.5 },
+    'russia-glow': { 'line-color': light ? '#c99a4a' : '#c7ae7f', 'line-opacity': light ? 0.2 : 0.16 },
     'russia-line': { 'line-color': light ? '#96692a' : '#dcc596' },
     regions: { 'line-color': light ? '#97a3c6' : '#3a4884', 'line-opacity': light ? 0.5 : 0.62 },
     'region-on': { 'fill-color': light ? 'rgba(150,105,42,.12)' : 'rgba(220,197,150,.12)' },
@@ -250,11 +249,11 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(
       const width = (low: number, high: number): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 2, low, 6, high]
       const round = { 'line-join': 'round', 'line-cap': 'round' } as const
       map.addLayer({ id: 'russia', type: 'fill', source: 'russia', paint: paint.russia }, 'water')
-      map.addLayer({ id: 'russia-inner', type: 'line', source: 'russia-outline', layout: round, paint: { ...paint['russia-inner'], 'line-width': width(20, 60), 'line-blur': width(20, 60) } }, 'water')
       map.addLayer({ id: 'region-on', type: 'fill', source: 'russia', paint: { ...paint['region-on'], 'fill-opacity': ON } }, 'water')
       map.addLayer({ id: 'regions', type: 'line', source: 'russia', paint: { ...paint.regions, 'line-width': width(0.4, 1) } }, 'borders')
-      map.addLayer({ id: 'russia-glow', type: 'line', source: 'russia-outline', layout: round, paint: { ...paint['russia-glow'], 'line-width': width(7, 14), 'line-blur': width(7, 14) } }, 'country-label')
-      map.addLayer({ id: 'russia-line', type: 'line', source: 'russia-outline', layout: round, paint: { ...paint['russia-line'], 'line-width': width(0.9, 1.8) } }, 'country-label')
+      // Граница лежит под водой: у моря полигоны регионов заходят в территориальные воды, а берег рисует слой coast.
+      map.addLayer({ id: 'russia-glow', type: 'line', source: 'russia-outline', layout: round, paint: { ...paint['russia-glow'], 'line-width': width(3, 7) } }, 'water')
+      map.addLayer({ id: 'russia-line', type: 'line', source: 'russia-outline', layout: round, paint: { ...paint['russia-line'], 'line-width': width(1, 1.8) } }, 'water')
       map.addLayer({ id: 'region-on-line', type: 'line', source: 'russia', paint: { ...paint['region-on-line'], 'line-width': 1.6, 'line-opacity': ON } }, 'country-label')
       if (regionRef.current) map.setFeatureState({ source: 'russia', id: regionRef.current }, { on: true })
     }).catch(() => undefined))
