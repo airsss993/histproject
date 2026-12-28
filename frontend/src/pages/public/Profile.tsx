@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { HeaderNav, Logo, ROMAN, useIsMobile } from './PublicMap.tsx'
+import { HeaderNav, Logo, useIsMobile } from './Header.tsx'
+import { ROMAN } from './PublicMap.tsx'
 import { Icon3D } from '../../shared/ui/Icon3D.tsx'
 import { NotFound } from './NotFound.tsx'
 import { StarButton, Views } from './Star.tsx'

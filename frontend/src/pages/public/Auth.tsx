@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Logo, useIsMobile } from './PublicMap.tsx'
+import { Logo, useIsMobile } from './Header.tsx'
 import { registerUser, requestLoginCode, track, verifyLoginCode, type ApiResult } from './api.ts'
+import { Relic } from './Relic.tsx'
 import { Check } from '../../shared/ui/Field.tsx'
 import './public.css'
 import './auth.css'
 
 const CODE_LEN = 6
+const place = (w: number, h: number) => ({ x: w * 0.72, y: h * 0.5, size: Math.min(h * 0.42, w * 0.24) })
 const NO_ACCOUNT = 'Аккаунта с этой почтой нет'
 const TAKEN = 'Эта почта уже зарегистрирована'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -205,9 +207,9 @@ export const AuthPage: React.FC<{ mode: Mode }> = ({ mode }) => {
         </div>
       </main>
 
-      <figure className="au-archive">
-        <figcaption>Тобольск с севера <span>С. М. Прокудин-Горский, 1912</span></figcaption>
-      </figure>
+      <div className="au-relic">
+        {!mobile && <Relic name={mode === 'login' ? 'helmet' : 'rider'} layout={place} />}
+      </div>
     </div>
   )
 }

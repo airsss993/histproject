@@ -8,6 +8,7 @@ import '../pages/public/public.css'
 
 // Страницы грузятся отдельными чанками: карта (MapLibre) не попадает в первый экран.
 const PublicMap = lazy(() => import('../pages/public/PublicMap.tsx').then(m => ({ default: m.PublicMap })))
+const Prologue = lazy(() => import('../pages/public/Prologue.tsx').then(m => ({ default: m.Prologue })))
 const About = lazy(() => import('../pages/public/About.tsx').then(m => ({ default: m.About })))
 const AuthPage = lazy(() => import('../pages/public/Auth.tsx').then(m => ({ default: m.AuthPage })))
 const ProfilePage = lazy(() => import('../pages/public/Profile.tsx').then(m => ({ default: m.ProfilePage })))
@@ -25,7 +26,7 @@ const rootElement = document.getElementById('root');
           <IconDefs />
           <Suspense fallback={null}>
             <Routes>
-              <Route path="/" element={<Navigate to="/map" replace />} />
+              <Route path="/" element={<Prologue />} />
               <Route path="/app" element={<Navigate to="/map" replace />} />
               <Route path="/map" element={<Suspense fallback={<div className="pm-root pm-route-loading" role="status">Открываем карту</div>}><PublicMap /></Suspense>} />
               <Route path="/about" element={<About />} />

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Logo, useIsMobile } from './PublicMap.tsx'
+import { Logo, useIsMobile } from './Header.tsx'
 import { NotFound } from './NotFound.tsx'
 import { fetchMe, profilePath, type User } from './api.ts'
 import privacy from './legal/privacy.md?raw'

@@ -157,4 +157,6 @@
   .pm-guide-hero { animation: none; }
 }
 
-.pm-guide .pm-guide-hero { background: linear-gradient(90deg, var(--page-chrome), color-mix(in srgb, var(--page-surface) 79%, transparent) 58%, color-mix(in srgb, var(--page-chrome) 40%, transparent)),url('/atlas/lizhma.webp') center / cover; background-origin: border-box; }
+.pm-guide .pm-guide-hero { position: relative; isolation: isolate; overflow: hidden; background: var(--atlas-bg); }
+.pm-guide-relic { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 46%; }
+@media (min-width: 641px) { .pm-guide-hero > :not(.pm-guide-relic) { max-width: 56%; } }

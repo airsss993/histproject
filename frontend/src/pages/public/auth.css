@@ -110,13 +110,8 @@
 .au-card { border: 1px solid; border-color: var(--rim); }
 .au-card::after { opacity: .36; }
 
-.pm-root.au-page { display: block; isolation: isolate; background: var(--page-surface); }
-.au-archive { position: fixed; z-index: -1; inset: 0; margin: 0; }
-/* Насыщенность снижена: на стеклянном негативе цветные пятна повреждений спорят с формой. */
-.au-archive::before { content: ''; position: absolute; inset: 0; background: url('/atlas/tobolsk.webp') center 55% / cover; filter: var(--photo); }
-.au-archive::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--page-chrome) 78%, transparent), transparent 65%); }
-.au-archive figcaption { position: absolute; z-index: 1; right: 32px; bottom: 30px; border: 1px solid; border-color: var(--rim); border-radius: 16px; padding: 15px 20px; background: var(--glass-dense); backdrop-filter: var(--glass-blur); font: 24px var(--display); }
-.au-archive figcaption span { display: block; font: 13px var(--ui); margin-top: 4px; }
+.pm-root.au-page { display: block; isolation: isolate; background: var(--atlas-bg); }
+.au-relic { position: fixed; z-index: -1; inset: 0; margin: 0; }
 .au-page .au-side { background: none; }
 .au-page .au-header { padding-inline: 4px; }
 .au-header .pm-btn-text, .au-header .pm-logo { border: 1px solid; border-color: var(--rim); background: var(--glass-dense); border-radius: 999px; padding: 6px 16px; backdrop-filter: var(--glass-blur); }
@@ -126,5 +121,4 @@
 .au-page .au-title,.au-page .au-sub { text-align: left; }
 @media (max-width: 760px) {
   .au-page .au-center { justify-items: center; padding-inline: 0; }
-  .au-archive figcaption { display: none; }
 }

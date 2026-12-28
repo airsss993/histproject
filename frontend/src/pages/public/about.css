@@ -36,20 +36,8 @@
 .pm-about .pm-about-open {
   gap: 16px; min-height: 48px; padding-inline: 20px; margin-top: 4px;
 }
-.pm-about-hero-map {
-  position: relative; min-height: clamp(410px, 45vw, 580px); overflow: hidden; isolation: isolate;
-  border-radius: 30px; border: 1px solid; border-color: var(--rim); background: var(--sea);
-  box-shadow: 0 24px 70px rgb(var(--sh) / calc(0.5 * var(--shk)));
-  animation: pm-in 560ms 70ms var(--ease-out) backwards;
-}
-.pm-about-hero-map::after {
-  content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none;
-  border-radius: inherit;
-  box-shadow: var(--glass-edge), inset 0 0 0 1px var(--rim-in);
-  background: linear-gradient(0deg, rgb(var(--panel) / 0.64), transparent 30%);
-}
-.pm-about-hero-map .maplibregl-control-container { position: relative; z-index: 3; height: 100%; pointer-events: none; }
-.pm-about-hero-map .pm-map .maplibregl-ctrl-attrib { background: var(--card); color: var(--muted); }
+.pm-about-hero-map { position: relative; min-height: clamp(410px, 45vw, 580px); }
+.pm-about-hero-map .relic { position: absolute; inset: 0; }
 .pm-about-chip {
   position: absolute; z-index: 2; left: 16px; bottom: 16px; padding: 8px 14px;
   border-radius: 999px; font: 500 13px/18px var(--ui); color: var(--fg);
@@ -192,8 +180,7 @@
   .pm-about-hero-lead { gap: 16px; padding: 20px 4px 8px; }
   .pm-about-hero h1 { font-size: clamp(36px, 9vw, 60px); }
   .pm-about-hero-lead p { font-size: 1rem; }
-  .pm-about-hero-map { border-radius: 16px; }
-  .pm-about-chip { left: 10px; top: 10px; bottom: auto; }
+  .pm-about-chip { left: 4px; bottom: -26px; }
   .pm-about-shot { min-height: 220px; }
   .pm-about-team-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "c c" "a b"; gap: 12px; padding: 12px; border-radius: 26px; }
   .pm-about-portrait { border-radius: 18px; }
@@ -228,10 +215,9 @@
 }
 
 .pm-about .pm-about-header { background: var(--page-chrome); border-bottom: 1px solid var(--line-soft); }
-.pm-about .pm-about-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; background: var(--page-surface); }
-.pm-about-hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--page-chrome) 93%, transparent), color-mix(in srgb, var(--page-surface) 45%, transparent) 76%), url('/atlas/tobolsk.webp') center 53% / cover; filter: var(--photo); }
+.pm-about .pm-about-hero { position: relative; isolation: isolate; background: none; }
 .pm-about .pm-about-hero-lead { padding: clamp(24px,4vw,64px); }
-.pm-about .pm-about-hero-map { margin: clamp(16px,3vw,40px); border-radius: 18px; min-height: clamp(280px,32vw,460px); }
+.pm-about .pm-about-hero-map { min-height: clamp(300px,38vw,560px); }
 @media (max-width: 640px) { .pm-about .pm-about-hero-map { margin-top: 0; min-height: 210px; } }
 
 .pm-about .pm-about-header { display: flex; justify-content: space-between; }

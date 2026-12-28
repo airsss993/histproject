@@ -1,11 +1,12 @@
 import React from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { MapView } from './MapView.tsx'
-import { Logo } from './PublicMap.tsx'
+import { Logo } from './Header.tsx'
+import { Relic } from './Relic.tsx'
 import './public.css'
 
-const noop = () => {}
-const none = () => false
+const place = (w: number, h: number) => w <= 640
+  ? { x: w / 2, y: 70 + h * 0.2, size: Math.min(w * 0.46, h * 0.22) }
+  : { x: w * 0.7, y: h * 0.5, size: Math.min(w * 0.26, h * 0.42) }
 
 const TITLE = { event: 'Событие не найдено', profile: 'Автор не найден', page: 'Страница не найдена' }
 const TEXT = {
@@ -19,9 +20,7 @@ export const NotFound: React.FC<{ path?: string; kind?: 'event' | 'profile' | 'p
   const loc = useLocation()
   return (
     <div className="pm-root pm-404">
-      <div className="pm-404-map">
-        <MapView events={[]} isActive={none} selectedId={null} onSelect={noop} pad={48} labels={false} interactive={false} />
-      </div>
+      <div className="pm-404-relic"><Relic name="sloop" layout={place} /></div>
       <div role="banner" className="pm-header pm-header-plain">
         <Logo onClick={() => navigate('/map')} />
       </div>
